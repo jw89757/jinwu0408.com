@@ -1,0 +1,67 @@
+---
+// 首页的 3D 冰晶雪花（Three.js 实时渲染）。
+// 代码在 src/scripts/snowflake/：geometry.ts 生成雪花，material.ts 是冰的材质，scene.ts 是场景、动画和交互。
+---
+
+<div class="sf-bg" aria-hidden="true"></div>
+<canvas id="snowflake" aria-hidden="true"></canvas>
+
+<style>
+	.sf-bg,
+	#snowflake {
+		position: fixed;
+		inset: 0;
+		width: 100vw;
+		height: 100vh;
+		z-index: -1;
+		pointer-events: none;
+	}
+	/* WebGL 加载出来之前（或者不支持 WebGL 时）先显示的底色 */
+	.sf-bg {
+		background:
+			radial-gradient(60% 55% at 22% 10%, rgba(58, 32, 92, 0.55), transparent 70%),
+			radial-gradient(65% 60% at 85% 88%, rgba(14, 26, 64, 0.55), transparent 70%),
+			#050409;
+	}
+	#snowflake {
+		display: block;
+		opacity: 0;
+		transition: opacity 1.6s ease;
+	}
+	#snowflake.ready {
+		opacity: 1;
+	}
+</style>
+
+<script>
+	const canvas = document.getElementById('snowflake') as HTMLCanvasElement;
+	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const mobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
+
+	function hasWebGL() {
+		try {
+			const c = document.createElement('canvas');
+			return !!(c.getContext('webgl2') || c.getContext('webgl'));
+		} catch {
+			return false;
+		}
+	}
+
+	// 往下滚动时让雪花慢慢淡出，不抢正文
+	function onScroll() {
+		const fade = 1 - Math.min(window.scrollY / (window.innerHeight * 0.9), 1) * 0.75;
+		canvas.style.filter = fade < 1 ? `brightness(${fade})` : '';
+	}
+	window.addEventListener('scroll', onScroll, { passive: true });
+
+	if (hasWebGL()) {
+		import('../scripts/snowflake/scene').then(({ startSnowflake }) => {
+			try {
+				const t = new URLSearchParams(location.search).get('sf_t');
+				startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame: () => canvas.classList.add('ready'), freezeAt: t ? Number(t) : null });
+			} catch (e) {
+				console.warn('snowflake: WebGL init failed', e);
+			}
+		});
+	}
+</script>

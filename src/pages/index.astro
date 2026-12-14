@@ -1,5 +1,5 @@
 ---
-import CrystalSky from '../components/CrystalSky.astro';
+import SnowflakeHero from '../components/SnowflakeHero.astro';
 import PostList from '../components/PostList.astro';
 import ProjectList from '../components/ProjectList.astro';
 import Base from '../layouts/Base.astro';
@@ -10,7 +10,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 ---
 
 <Base bodyClass="home">
-	<CrystalSky />
+	<SnowflakeHero />
 
 	<section class="hero">
 		<h1>Jin Wu</h1>
