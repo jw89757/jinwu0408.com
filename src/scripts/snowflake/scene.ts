@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { buildSnowflake, mulberry32, shardGeometry } from './geometry';
-import { createIceMaterial, createShardMaterial } from './material';
+import { createPetalIceMaterial } from './petal';
 
 // ---------------------------------------------------------------------------
 // 时间线（秒）。一轮大约 18 秒：
@@ -51,7 +50,7 @@ function backgroundTexture() {
 	c.width = 1024;
 	c.height = 1024;
 	const g = c.getContext('2d')!;
-	g.fillStyle = '#050409';
+	g.fillStyle = '#040308';
 	g.fillRect(0, 0, 1024, 1024);
 	const blob = (x: number, y: number, r: number, color: string) => {
 		const grd = g.createRadialGradient(x, y, 0, x, y, r);
@@ -60,9 +59,9 @@ function backgroundTexture() {
 		g.fillStyle = grd;
 		g.fillRect(0, 0, 1024, 1024);
 	};
-	blob(240, 140, 620, 'rgba(58,32,92,0.55)'); // 左上的深紫
-	blob(860, 880, 640, 'rgba(14,26,64,0.55)'); // 右下的午夜蓝
-	blob(512, 470, 360, 'rgba(70,58,120,0.18)'); // 雪花背后一点点光
+	blob(240, 140, 620, 'rgba(46,26,70,0.45)'); // 左上的深紫
+	blob(860, 880, 640, 'rgba(12,20,48,0.45)'); // 右下的午夜蓝
+	blob(512, 470, 360, 'rgba(60,50,100,0.1)'); // 雪花背后一点点光
 	// 极轻的颗粒，避免色带
 	const img = g.getImageData(0, 0, 1024, 1024);
 	const d = img.data;
@@ -130,7 +129,7 @@ function createDust(count: number) {
 				float size = (0.018 + aSeed.w * 0.03 + coc * 0.03) * uPixel * 900.0 / dist;
 				gl_PointSize = clamp(size, 1.5, 90.0);
 				vSoft = clamp(coc * 0.35, 0.0, 1.0);
-				float twinkle = 0.75 + 0.25 * sin(uTime * (0.5 + aSeed.x) + aSeed.y * 30.0);
+				float twinkle = 1.0;
 				vAlpha = (0.55 / (1.0 + coc * coc * 0.6)) * twinkle * (0.4 + aSeed.w * 0.6);
 			}`,
 		fragmentShader: /* glsl */ `
@@ -169,31 +168,12 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 
 	const scene = new THREE.Scene();
 	scene.background = backgroundTexture();
-	const pmrem = new THREE.PMREMGenerator(renderer);
-	const room = new RoomEnvironment();
-	scene.environment = pmrem.fromScene(room, 0.04).texture;
-	scene.environmentIntensity = 0.35;
-	// 把环境里最亮的灯板转到侧后方，避免雪花正对镜头时整片反白
-	scene.environmentRotation.set(0.5, Math.PI * 0.8, 0);
-	room.dispose();
-
 	const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 	camera.position.set(0, 0, 10);
 
-	// ---- 灯光：柔和的主光 + 两盏轮廓光 + 背后一盏淡紫色的透光 ----
-	const key = new THREE.DirectionalLight('#f3f1ff', 0.55);
-	key.position.set(-4, 5, 6);
-	const rimA = new THREE.DirectionalLight('#8f7dff', 1.2);
-	rimA.position.set(5, 2, -5);
-	const rimB = new THREE.DirectionalLight('#6fa0ff', 0.8);
-	rimB.position.set(-5, -3, -4);
-	const back = new THREE.PointLight('#c9b8ff', 4, 14, 1.4);
-	back.position.set(0.6, 1.2, -4.5);
-	scene.add(key, rimA, rimB, back);
-
 	// ---- 雪花 ----
 	const R = 1.55;
-	const { material, uniforms } = createIceMaterial({ mobile });
+	const { material, uniforms } = createPetalIceMaterial(R);
 	let seed = Math.floor(Math.random() * 1e9);
 	let geometry = buildSnowflake(seed, R);
 	const flake = new THREE.Mesh(geometry, material);
@@ -204,14 +184,23 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	scene.add(holder);
 
 	// 雪花背后的柔光（体积光的感觉）
-	const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: '#6d5bb5', transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
-	glow.scale.set(9, 9, 1);
+	const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: '#5a4f8f', transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
+	glow.scale.set(8, 8, 1);
 	glow.position.set(0, 0, -3);
 	scene.add(glow);
 
 	// ---- 漂浮的小冰晶 ----
 	const shardCount = mobile ? 4 : 7;
-	const shards = new THREE.InstancedMesh(shardGeometry(), createShardMaterial(), shardCount);
+	const shardGeo = shardGeometry();
+	{
+		const n = shardGeo.getAttribute('position').count;
+		shardGeo.setAttribute('aRoot', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+		shardGeo.setAttribute('aDir', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0).map((_, i) => (i % 3 === 0 ? 1 : 0)), 3));
+		// t0 = -1：永远是"长好"的状态
+		shardGeo.setAttribute('aSched', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => [-1, 0, 1, 0][i % 4]), 4));
+	}
+	const { material: shardMat } = createPetalIceMaterial(0.6);
+	const shards = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
 	const shardRnd = mulberry32(42);
 	const shardData = Array.from({ length: shardCount }, (_, i) => {
 		const side = i % 2 ? 1 : -1;
@@ -233,10 +222,10 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	scene.add(dust);
 	const dustMat = dust.material as THREE.ShaderMaterial;
 
-	// ---- 后期：柔和、范围大的 bloom，让整片雪花像花瓣一样透出光晕，而不是零星闪点 ----
+	// ---- 后期：克制的 bloom + 色调映射 ----
 	const composer = new EffectComposer(renderer);
 	composer.addPass(new RenderPass(scene, camera));
-	const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.85, 0.32);
+	const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.55, 0.14);
 	composer.addPass(bloom);
 	composer.addPass(new OutputPass());
 
@@ -333,9 +322,9 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 		camera.lookAt(0, 0.1, 0);
 
 		// 灯光跟着生长"亮起来"，主光的角度缓慢绕行，让高光在冰面上移动
-		key.position.set(-4 + Math.sin(time * 0.15) * 2.5, 5, 6 + Math.cos(time * 0.15) * 1.5);
-		back.intensity = 1.5 + g * 2;
-		(glow.material as THREE.SpriteMaterial).opacity = 0.1 + g * 0.16;
+		// 成形时整体稍微亮一点，像花完全打开时的光
+		uniforms.uBright.value = 0.62 + 0.16 * g;
+		(glow.material as THREE.SpriteMaterial).opacity = 0.05 + g * 0.08;
 		glow.position.y = holder.position.y;
 
 		// 碎冰
