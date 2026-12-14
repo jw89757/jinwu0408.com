@@ -1,0 +1,13 @@
+---
+import ProjectList from '../components/ProjectList.astro';
+import Base from '../layouts/Base.astro';
+import { getProjects } from '../lib';
+
+const projects = await getProjects();
+---
+
+<Base title="项目" description="Jin Wu 做过的项目">
+	<h1>项目</h1>
+	<p class="muted">工作和业余做过的一些东西。</p>
+	<ProjectList projects={projects} />
+</Base>

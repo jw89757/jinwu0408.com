@@ -1,0 +1,13 @@
+---
+import PostList from '../../components/PostList.astro';
+import Base from '../../layouts/Base.astro';
+import { getPosts } from '../../lib';
+
+const posts = await getPosts();
+---
+
+<Base title="博客" description="Jin Wu 的博客">
+	<h1>博客</h1>
+	<p class="muted">一个公开的笔记本。不一定写得完整，但都是真实在想、在做的事。可以用 <a href="/rss.xml">RSS</a> 订阅。</p>
+	<PostList posts={posts} />
+</Base>

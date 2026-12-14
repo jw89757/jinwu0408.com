@@ -1,0 +1,57 @@
+---
+import CrystalSky from '../components/CrystalSky.astro';
+import PostList from '../components/PostList.astro';
+import ProjectList from '../components/ProjectList.astro';
+import Base from '../layouts/Base.astro';
+import { getPosts, getProjects } from '../lib';
+
+const posts = (await getPosts()).slice(0, 5);
+const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3);
+---
+
+<Base bodyClass="home">
+	<CrystalSky />
+
+	<section class="hero">
+		<h1>Jin Wu</h1>
+		<p>
+			<span class="todo">【待填】</span> 一句话：我是谁、在做什么。
+		</p>
+		<p class="scroll-hint">↓</p>
+	</section>
+
+	<section class="glass">
+		<h2>你好</h2>
+		<p>
+			<span class="todo">【待填】</span>
+			一两句话说清楚你是谁：现在做什么工作、在哪个领域、关心什么问题。
+		</p>
+		<p>
+			这里是我的个人主页，也是一个公开的笔记本：记录做过的项目、踩过的坑，和最近在想的事。
+			想多了解一点，可以看看<a href="/about/">关于我</a>。
+		</p>
+	</section>
+
+	<section class="glass">
+		<h2>现在在做</h2>
+		<ul>
+			<li><span class="todo">【待填】</span> 工作上在忙什么</li>
+			<li><span class="todo">【待填】</span> 业余在折腾什么（比如：搭这个网站，Mac mini 自建服务）</li>
+			<li><span class="todo">【待填】</span> 最近在学 / 在读什么</li>
+		</ul>
+	</section>
+
+	{featured.length > 0 && (
+		<section class="glass">
+			<h2>精选项目</h2>
+			<ProjectList projects={featured} />
+			<p><a href="/projects/">全部项目 →</a></p>
+		</section>
+	)}
+
+	<section class="glass">
+		<h2>最近的文章</h2>
+		<PostList posts={posts} />
+		<p><a href="/blog/">全部文章 →</a></p>
+	</section>
+</Base>

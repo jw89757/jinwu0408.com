@@ -1,0 +1,25 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	projects: CollectionEntry<'projects'>[];
+}
+const { projects } = Astro.props;
+---
+
+<ul class="projects">
+	{projects.map((p) => (
+		<li>
+			<h3>
+				{p.data.link ? <a href={p.data.link}>{p.data.title}</a> : p.data.title}
+				<span class="muted"> · {p.data.year}</span>
+			</h3>
+			<p>{p.data.summary}</p>
+			<p class="muted small">
+				{p.data.role && <span>{p.data.role}</span>}
+				{p.data.stack.length > 0 && <span> · {p.data.stack.join(' / ')}</span>}
+				{p.data.repo && <span> · <a href={p.data.repo}>代码</a></span>}
+			</p>
+		</li>
+	))}
+</ul>

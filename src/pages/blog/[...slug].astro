@@ -1,0 +1,29 @@
+---
+import { type CollectionEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { formatDate, getPosts } from '../../lib';
+
+export async function getStaticPaths() {
+	const posts = await getPosts();
+	return posts.map((post) => ({ params: { slug: post.id }, props: post }));
+}
+type Props = CollectionEntry<'blog'>;
+
+const post = Astro.props;
+const { Content } = await render(post);
+const { title, description, pubDate, updatedDate, tags, draft } = post.data;
+---
+
+<Base title={title} description={description}>
+	<article>
+		<p class="muted small">
+			<time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+			{updatedDate && <span> · 更新于 {formatDate(updatedDate)}</span>}
+			{tags.length > 0 && <span> · {tags.join(' · ')}</span>}
+			{draft && <span class="tag">草稿，不会发布</span>}
+		</p>
+		<h1>{title}</h1>
+		<Content />
+	</article>
+	<p><a href="/blog/">← 所有文章</a></p>
+</Base>

@@ -1,0 +1,61 @@
+---
+import '../styles/global.css';
+import { LINKS, NAV, SITE } from '../consts';
+
+interface Props {
+	title?: string;
+	description?: string;
+	bodyClass?: string;
+}
+
+const { title, description = SITE.description, bodyClass } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const links = LINKS.filter((l) => l.href);
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="theme-color" content="#0e0b16" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="canonical" href={canonical} />
+		<link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={description} />
+	</head>
+	<body class={bodyClass}>
+		<header>
+			<a class="name" href="/">{SITE.title}</a>
+			<nav>
+				{NAV.map((item) => (
+					<a href={item.href} class:list={{ active: isActive(item.href) }}>{item.label}</a>
+				))}
+			</nav>
+		</header>
+		<main>
+			<slot />
+		</main>
+		
+		<footer>
+			<p>
+				{links.map((l, i) => (
+					<>
+						{i > 0 && ' · '}
+						<a href={l.href}>{l.label}</a>
+					</>
+				))}
+			</p>
+			<p class="muted">© {new Date().getFullYear()} {SITE.title}</p>
+		</footer>
+	</body>
+</html>

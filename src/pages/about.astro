@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import { LINKS } from '../consts';
+const links = LINKS.filter((l) => l.href && l.label !== 'RSS');
+---
+
+<Base title="关于" description="关于 Jin Wu">
+	<h1>关于我</h1>
+
+	<p>
+		<span class="todo">【待填】</span>
+		比首页多说一点：你的背景（学校 / 专业）、走过的路、为什么做现在做的事。三到五段就够了，口语一点没关系。
+	</p>
+
+	<h2>经历</h2>
+	<ul>
+		<li><span class="todo">【待填】</span> 20xx – 现在 · 职位 @ 公司</li>
+		<li><span class="todo">【待填】</span> 20xx – 20xx · 职位 @ 公司</li>
+		<li><span class="todo">【待填】</span> 20xx – 20xx · 学位 @ 学校</li>
+	</ul>
+	<p class="muted small">想放完整简历的话，可以把 PDF 放进 public/ 文件夹，然后在这里加一个链接。</p>
+
+	<h2>工作之外</h2>
+	<p><span class="todo">【待填】</span> 兴趣爱好、最近在玩的东西。这部分往往是别人最记得住的。</p>
+
+	<h2>联系我</h2>
+	<p>
+		{links.map((l, i) => (
+			<>
+				{i > 0 && ' · '}
+				<a href={l.href}>{l.label}</a>
+			</>
+		))}
+	</p>
+
+	<h2>关于这个网站</h2>
+	<p>
+		用 <a href="https://astro.build">Astro</a> 搭建，内容都是 Markdown 文件。
+		搭建过程写在了<a href="/blog/hello-again/">第一篇文章</a>里。
+	</p>
+</Base>
