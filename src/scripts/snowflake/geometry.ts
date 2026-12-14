@@ -1,9 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// 一片雪花 = 很多块"冰刃"拼起来。每块冰刃带着自己的生长时间表（aT0 → aT1）、
-// 生长起点（aRoot）和方向（aDir），着色器根据全局生长进度 uGrow 把它从根部"长"出来。
-// 这样整个过程是连续的几何变形，不是缩放整片雪花，也不是切换图片或透明度。
+// 雕塑感的冰晶雪花。
+// 不再是"细杆 + 分叉"的雪花符号，而是一件由很多块有厚度、有切面的晶体拼成的冰雕：
+//   · 中心：切面晶核（像切割过的宝石）
+//   · 两圈宽大的薄冰片，像花瓣一样前后交叠（一圈对着主臂，一圈插在主臂之间、稍微靠后）
+//   · 六根主臂：横截面是带中脊的菱形，根部厚、向尖端逐渐变细变薄，略微向镜头翘起
+//   · 侧枝、主臂背后的扇形薄片、尖端小晶体、斜着长出平面的小冰针，分布在不同深度
+// 每块晶体都带着自己的"生长时间表"和"折叠角度"，着色器让它们各自从晶核长出、像花瓣一样展开。
 
 export type Rng = () => number;
 
@@ -18,71 +22,112 @@ export function mulberry32(seed: number): Rng {
 	};
 }
 
-interface BladeOpts {
-	length: number;
-	width: number;
-	thickness: number;
-	/** 尖端形状：0 = 尖刺，1 = 平头六角片 */
-	blunt?: number;
-	/** 最宽处的位置（0..1） */
-	shoulder?: number;
-	segments?: number;
+/** 一个截面站点：s = 沿长度的位置 0..1，w = 宽度，t = 厚度 */
+interface Station {
+	s: number;
+	w: number;
+	t: number;
 }
 
-/** 沿 +X 方向的一块有倒角的冰刃，根部在原点 */
-function bladeGeometry({ length: L, width: W, thickness: T, blunt = 0, shoulder = 0.3 }: BladeOpts) {
-	const s = new THREE.Shape();
-	const hw = W / 2;
-	s.moveTo(0, 0);
-	s.lineTo(L * shoulder * 0.5, hw * 0.9);
-	s.lineTo(L * shoulder, hw);
-	if (blunt > 0) {
-		s.lineTo(L * (1 - 0.18 * blunt), hw * (0.55 + 0.35 * blunt));
-		s.lineTo(L, hw * 0.25 * blunt);
-		s.lineTo(L, -hw * 0.25 * blunt);
-		s.lineTo(L * (1 - 0.18 * blunt), -hw * (0.55 + 0.35 * blunt));
-	} else {
-		s.lineTo(L * 0.82, hw * 0.55);
-		s.lineTo(L, 0);
-		s.lineTo(L * 0.82, -hw * 0.55);
-	}
-	s.lineTo(L * shoulder, -hw);
-	s.lineTo(L * shoulder * 0.5, -hw * 0.9);
-	s.lineTo(0, 0);
-	const g = new THREE.ExtrudeGeometry(s, {
-		depth: T * 0.5,
-		bevelEnabled: true,
-		bevelThickness: T * 0.25,
-		bevelSize: Math.min(hw * 0.35, T * 0.6),
-		bevelOffset: -Math.min(hw * 0.2, T * 0.3),
-		bevelSegments: 2,
-		curveSegments: 1,
+interface LoftOpts {
+	/** 中脊有多突出：0 = 扁平的六边形截面，1 = 很尖的菱形中脊 */
+	ridge?: number;
+	/** 两侧边缘向上翘（像花瓣的弧面），按半宽的比例 */
+	cup?: number;
+	/** 整片沿长度向 +Z 弯起（像花瓣尖端翘起），按长度的比例 */
+	curl?: number;
+}
+
+/**
+ * 沿 +X 放样的一块晶体，根部在原点、Z 朝镜头。
+ * 截面是 8 个点的多边形（两侧锋利的边 + 上下各一条中脊），用平直着色时每个面都是清楚的切面。
+ */
+function loft(L: number, stations: Station[], { ridge = 0.7, cup = 0, curl = 0 }: LoftOpts = {}) {
+	const rings: THREE.Vector3[][] = stations.map(({ s, w, t }) => {
+		const x = s * L;
+		const z0 = curl * L * s * s;
+		const hw = w / 2;
+		const ht = t / 2;
+		const lift = cup * hw;
+		const sh = ht * (1 - 0.42 * ridge); // 斜切面的高度
+		const pts: [number, number][] = [
+			[hw, lift],
+			[hw * 0.42, sh + lift * 0.45],
+			[0, ht],
+			[-hw * 0.42, sh + lift * 0.45],
+			[-hw, lift],
+			[-hw * 0.42, -sh + lift * 0.45],
+			[0, -ht],
+			[hw * 0.42, -sh + lift * 0.45],
+		];
+		return pts.map(([y, z]) => new THREE.Vector3(x, y, z + z0));
 	});
-	g.translate(0, 0, -T * 0.25);
-	g.deleteAttribute('uv');
+	const pos: number[] = [];
+	const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+	const n = 8;
+	for (let i = 0; i < rings.length - 1; i++) {
+		const A = rings[i];
+		const B = rings[i + 1];
+		for (let j = 0; j < n; j++) {
+			const k = (j + 1) % n;
+			tri(A[j], B[j], B[k]);
+			tri(A[j], B[k], A[k]);
+		}
+	}
+	// 根部封口
+	const r0 = rings[0];
+	const c0 = r0.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / n);
+	for (let j = 0; j < n; j++) tri(c0, r0[(j + 1) % n], r0[j]);
+	// 尖端封口（如果最后一站不是一个点）
+	const rl = rings[rings.length - 1];
+	const cl = rl.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / n);
+	for (let j = 0; j < n; j++) tri(cl, rl[j], rl[(j + 1) % n]);
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	g.computeVertexNormals();
 	return g;
 }
 
-function hexPlate(radius: number, thickness: number, rotation = Math.PI / 6) {
-	const s = new THREE.Shape();
-	for (let i = 0; i < 6; i++) {
-		const a = rotation + (i * Math.PI) / 3;
-		const x = Math.cos(a) * radius;
-		const y = Math.sin(a) * radius;
-		i ? s.lineTo(x, y) : s.moveTo(x, y);
+/** 一圈一圈叠起来的六棱晶体（晶核、尖端小晶体、漂浮的碎冰都用它） */
+function ringStack(rings: { r: number; z: number }[], rot = Math.PI / 6, sides = 6) {
+	const R = rings.map(({ r, z }) =>
+		Array.from({ length: sides }, (_, i) => {
+			const a = rot + (i * Math.PI * 2) / sides;
+			return new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, z);
+		}),
+	);
+	const pos: number[] = [];
+	const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+	for (let i = 0; i < R.length - 1; i++) {
+		for (let j = 0; j < sides; j++) {
+			const k = (j + 1) % sides;
+			tri(R[i][j], R[i][k], R[i + 1][k]);
+			tri(R[i][j], R[i + 1][k], R[i + 1][j]);
+		}
 	}
-	s.closePath();
-	const g = new THREE.ExtrudeGeometry(s, {
-		depth: thickness * 0.5,
-		bevelEnabled: true,
-		bevelThickness: thickness * 0.3,
-		bevelSize: radius * 0.12,
-		bevelOffset: -radius * 0.08,
-		bevelSegments: 2,
-	});
-	g.translate(0, 0, -thickness * 0.25);
-	g.deleteAttribute('uv');
+	const top = R[R.length - 1];
+	const bot = R[0];
+	const ct = new THREE.Vector3(0, 0, rings[rings.length - 1].z);
+	const cb = new THREE.Vector3(0, 0, rings[0].z);
+	for (let j = 0; j < sides; j++) {
+		tri(ct, top[j], top[(j + 1) % sides]);
+		tri(cb, bot[(j + 1) % sides], bot[j]);
+	}
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+	g.computeVertexNormals();
 	return g;
+}
+
+/** 切面晶核：上下两个小台面 + 中间的腰 */
+function gem(r: number, h: number) {
+	return ringStack([
+		{ r: r * 0.5, z: -h * 0.5 },
+		{ r: r * 0.92, z: -h * 0.16 },
+		{ r, z: 0 },
+		{ r: r * 0.92, z: h * 0.16 },
+		{ r: r * 0.52, z: h * 0.5 },
+	]);
 }
 
 interface Piece {
@@ -91,17 +136,25 @@ interface Piece {
 	dir: THREE.Vector3;
 	t0: number;
 	t1: number;
-	/** 生长前的最小尺寸（晶核用） */
-	min: number;
-	/** 0 = 透明冰，1 = 霜面（更粗糙） */
+	/** 开始生长时向镜头折起的角度（弧度），长成时展开到 0，像花瓣打开 */
+	fold: number;
+	/** 动画相位（每块晶体各自不同步） */
+	phase: number;
+	/** 0 = 清冰，1 = 霜 */
 	frost: number;
+	/** 长成后的"呼吸"幅度 */
+	flex: number;
+	/** 晶核这种从中心长大的，给一个最小尺寸 */
+	min?: number;
 }
 
-function place(geo: THREE.BufferGeometry, root: THREE.Vector3, angle: number, z = 0, tilt = 0) {
+/** 把沿 +X 建好的晶体放到位：先绕自身轴转 roll，再绕 Y 抬起 pitch，再转到 angle 方向，最后平移 */
+function place(geo: THREE.BufferGeometry, root: THREE.Vector3, angle: number, { z = 0, roll = 0, pitch = 0 } = {}) {
 	const m = new THREE.Matrix4()
 		.makeTranslation(root.x, root.y, root.z + z)
 		.multiply(new THREE.Matrix4().makeRotationZ(angle))
-		.multiply(new THREE.Matrix4().makeRotationX(tilt));
+		.multiply(new THREE.Matrix4().makeRotationY(-pitch))
+		.multiply(new THREE.Matrix4().makeRotationX(roll));
 	geo.applyMatrix4(m);
 	return geo;
 }
@@ -111,106 +164,242 @@ function withAttributes(p: Piece) {
 	const root = new Float32Array(n * 3);
 	const dir = new Float32Array(n * 3);
 	const sched = new Float32Array(n * 4);
+	const misc = new Float32Array(n * 3);
 	for (let i = 0; i < n; i++) {
 		root.set([p.root.x, p.root.y, p.root.z], i * 3);
 		dir.set([p.dir.x, p.dir.y, p.dir.z], i * 3);
-		sched.set([p.t0, p.t1, p.min, p.frost], i * 4);
+		sched.set([p.t0, p.t1, p.fold, p.phase], i * 4);
+		misc.set([p.frost, p.flex, p.min ?? 0], i * 3);
 	}
 	p.geo.setAttribute('aRoot', new THREE.BufferAttribute(root, 3));
 	p.geo.setAttribute('aDir', new THREE.BufferAttribute(dir, 3));
 	p.geo.setAttribute('aSched', new THREE.BufferAttribute(sched, 4));
-	p.geo.clearGroups();
+	p.geo.setAttribute('aMisc', new THREE.BufferAttribute(misc, 3));
 	return p.geo;
 }
 
-/**
- * 生成一片雪花。R = 主臂长度。
- * 六条主臂共享同一个"设计"（真雪花基本六重对称），但每条臂的生长时间略有不同，
- * 再加一点点长度起伏，避免过于机械。
- */
-export function buildSnowflake(seed: number, R = 2.0) {
+/** 生成一片雪花。R = 主臂长度。 */
+export function buildSnowflake(seed: number, R = 1.55) {
 	const rnd = mulberry32(seed);
 	const r = (a: number, b: number) => a + rnd() * (b - a);
 	const pieces: Piece[] = [];
-	const T = R * 0.045; // 冰片厚度
+	const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-	// ---- 晶核：两层六角片 ----
-	const coreR = R * r(0.13, 0.17);
-	pieces.push({ geo: hexPlate(coreR, T * 1.3), root: new THREE.Vector3(), dir: new THREE.Vector3(1, 0, 0), t0: 0, t1: 0.16, min: 0.32, frost: 0.15 });
-	pieces.push({ geo: hexPlate(coreR * 0.55, T * 2.0, 0), root: new THREE.Vector3(), dir: new THREE.Vector3(1, 0, 0), t0: 0, t1: 0.12, min: 0.4, frost: 0.55 });
+	// ---- 每片雪花的"设计"：六重对称，但比例每次略有不同 ----
+	const coreR = R * r(0.12, 0.15);
+	const armW = R * r(0.085, 0.1);
+	const armT = R * r(0.055, 0.07);
+	const petalL = R * r(0.32, 0.4);
+	const petalW = R * r(0.19, 0.23);
+	const backL = R * r(0.4, 0.48);
+	const backW = R * r(0.2, 0.25);
+	const sideN = 3;
+	const sides = Array.from({ length: sideN }, (_, i) => ({
+		pos: 0.36 + i * r(0.17, 0.2),
+		len: R * (0.36 - i * 0.085) * r(0.85, 1.1),
+		w: R * (0.07 - i * 0.012),
+		z: (i % 2 ? -1 : 1) * R * 0.022,
+		roll: (i % 2 ? -1 : 1) * r(0.12, 0.3),
+	}));
+	const sectorPlate = rnd() < 0.7;
+	const tipGem = rnd() < 0.75;
 
-	// ---- 主臂的设计 ----
-	const nSide = 3 + Math.floor(rnd() * 2); // 每条臂两侧各几根侧枝
-	const sideDesign = Array.from({ length: nSide }, (_, i) => {
-		const pos = 0.2 + (i / nSide) * 0.62 + r(-0.03, 0.03);
-		const len = R * Math.min(0.3, (1 - pos) * r(0.38, 0.6));
-		const tert = len > R * 0.2 ? Math.floor(r(1, 3.5)) : 0;
-		return { pos, len, width: R * r(0.034, 0.05) * (1 - pos * 0.3), blunt: rnd() < 0.3 ? r(0.4, 1) : 0, tert };
-	});
-	const tipPlate = rnd() < 0.55;
-	const armWidth = R * r(0.06, 0.08);
-	const sectorPlate = rnd() < 0.25; // 主臂根部的扇形薄板
+	// ---- 晶核 ----
+	pieces.push({ geo: gem(coreR, R * 0.12), root: V(), dir: V(1, 0, 0), t0: 0, t1: 0.2, fold: 0, phase: 0, frost: 0.25, flex: 0, min: 0.35 });
+	pieces.push({ geo: place(gem(coreR * 0.55, R * 0.18), V(), Math.PI / 6), root: V(), dir: V(1, 0, 0), t0: 0.02, t1: 0.18, fold: 0, phase: 0, frost: 0.05, flex: 0, min: 0.3 });
 
 	for (let k = 0; k < 6; k++) {
 		const ang = (k * Math.PI) / 3;
-		const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
-		const lag = r(-0.035, 0.035); // 每条臂的时间差
-		const armLen = R * r(0.97, 1.03);
+		const dir = V(Math.cos(ang), Math.sin(ang), 0);
+		const mid = ang + Math.PI / 6;
+		const midDir = V(Math.cos(mid), Math.sin(mid), 0);
+		const lag = r(-0.03, 0.03);
+		const ph = k * 1.047 + r(0, 0.5);
+
+		// 内圈花瓣：宽、薄、两侧翘起、尖端朝镜头微翘，叠在主臂上方
+		pieces.push({
+			geo: place(
+				loft(petalL, [
+					{ s: 0, w: petalW * 0.3, t: R * 0.03 },
+					{ s: 0.25, w: petalW * 0.85, t: R * 0.036 },
+					{ s: 0.62, w: petalW, t: R * 0.032 },
+					{ s: 0.88, w: petalW * 0.72, t: R * 0.026 },
+					{ s: 1, w: petalW * 0.34, t: R * 0.02 },
+				], { ridge: 0.85, cup: 0.18, curl: 0.12 }),
+				V(),
+				ang,
+				{ z: R * 0.035 },
+			),
+			root: V(0, 0, R * 0.035),
+			dir,
+			t0: 0.05 + lag,
+			t1: 0.42 + lag,
+			fold: 1.15,
+			phase: ph,
+			frost: 0.12,
+			flex: 1,
+		});
+
+		// 外圈花瓣：插在两根主臂之间，靠后，更大更平
+		pieces.push({
+			geo: place(
+				loft(backL, [
+					{ s: 0, w: backW * 0.25, t: R * 0.026 },
+					{ s: 0.3, w: backW * 0.88, t: R * 0.03 },
+					{ s: 0.65, w: backW, t: R * 0.026 },
+					{ s: 0.9, w: backW * 0.66, t: R * 0.02 },
+					{ s: 1, w: backW * 0.3, t: R * 0.016 },
+				], { ridge: 0.35, cup: 0.14, curl: -0.04 }),
+				V(),
+				mid,
+				{ z: -R * 0.05 },
+			),
+			root: V(0, 0, -R * 0.05),
+			dir: midDir,
+			t0: 0.12 + lag,
+			t1: 0.55 + lag,
+			fold: 0.85,
+			phase: ph + 0.5,
+			frost: 0.3,
+			flex: 0.8,
+		});
+
+		// 主臂：厚实的菱形截面晶体，根部厚、尖端细
+		const armL = R * r(0.97, 1.03) - coreR * 0.4;
+		const armRoot = dir.clone().multiplyScalar(coreR * 0.4);
 		const a0 = 0.1 + lag;
-		const a1 = 0.62 + lag + r(-0.02, 0.02);
-		const root = dir.clone().multiplyScalar(coreR * 0.55);
+		const a1 = 0.62 + lag;
+		pieces.push({
+			geo: place(
+				loft(armL, [
+					{ s: 0, w: armW * 0.9, t: armT * 1.1 },
+					{ s: 0.18, w: armW, t: armT },
+					{ s: 0.55, w: armW * 0.78, t: armT * 0.8 },
+					{ s: 0.86, w: armW * 0.5, t: armT * 0.55 },
+					{ s: 1, w: 0, t: 0 },
+				], { ridge: 0.9, curl: 0.05 }),
+				armRoot,
+				ang,
+			),
+			root: armRoot,
+			dir,
+			t0: a0,
+			t1: a1,
+			fold: 0.35,
+			phase: ph,
+			frost: 0.05,
+			flex: 0.25,
+		});
 
-		// 主臂 + 中脊
-		pieces.push({ geo: place(bladeGeometry({ length: armLen - coreR * 0.55, width: armWidth, thickness: T }), root, ang), root, dir, t0: a0, t1: a1, min: 0, frost: 0.1 });
-		pieces.push({ geo: place(bladeGeometry({ length: (armLen - coreR * 0.55) * 0.92, width: armWidth * 0.32, thickness: T * 1.9, shoulder: 0.15 }), root, ang), root, dir, t0: a0 + 0.02, t1: a1 + 0.04, min: 0, frost: 0.0 });
-
+		// 主臂背后的扇形薄片：让主臂有前后两层
 		if (sectorPlate) {
-			for (const side of [-1, 1]) {
-				const sa = ang + side * (Math.PI / 6);
-				const sdir = new THREE.Vector3(Math.cos(sa), Math.sin(sa), 0);
-				pieces.push({ geo: place(bladeGeometry({ length: R * 0.2, width: R * 0.08, thickness: T * 0.35, blunt: 1, shoulder: 0.5 }), root, sa), root, dir: sdir, t0: a0 + 0.1, t1: a0 + 0.3, min: 0, frost: 0.3 });
+			const sp = dir.clone().multiplyScalar(coreR * 0.5 + armL * 0.18);
+			pieces.push({
+				geo: place(
+					loft(armL * 0.5, [
+						{ s: 0, w: armW * 1.2, t: R * 0.014 },
+						{ s: 0.35, w: armW * 2.3, t: R * 0.018 },
+						{ s: 0.75, w: armW * 1.9, t: R * 0.014 },
+						{ s: 1, w: armW * 0.3, t: R * 0.008 },
+					], { ridge: 0.2, cup: 0.1 }),
+					sp,
+					ang,
+					{ z: -R * 0.03 },
+				),
+				root: sp.clone().setZ(-R * 0.03),
+				dir,
+				t0: a0 + 0.12,
+				t1: a0 + 0.42,
+				fold: 0.6,
+				phase: ph + 1.2,
+				frost: 0.45,
+				flex: 0.4,
+			});
+		}
+
+		// 侧枝：主臂尖端长过之后，两侧成对长出，交替前后错开、各自绕轴微转
+		for (const sd of sides) {
+			const base = dir.clone().multiplyScalar(coreR * 0.4 + armL * sd.pos);
+			const passT = a0 + (a1 - a0) * Math.pow(sd.pos, 1.1);
+			for (const s of [-1, 1]) {
+				const sa = ang + s * (Math.PI / 3);
+				const sdir = V(Math.cos(sa), Math.sin(sa), 0);
+				const st0 = passT + r(0.0, 0.05);
+				const st1 = st0 + 0.2 + (sd.len / R) * 0.35;
+				const len = sd.len * r(0.92, 1.08);
+				pieces.push({
+					geo: place(
+						loft(len, [
+							{ s: 0, w: sd.w * 0.8, t: armT * 0.7 },
+							{ s: 0.3, w: sd.w, t: armT * 0.62 },
+							{ s: 0.8, w: sd.w * 0.55, t: armT * 0.4 },
+							{ s: 1, w: 0, t: 0 },
+						], { ridge: 0.85, cup: 0.05, curl: 0.06 }),
+						base,
+						sa,
+						{ z: sd.z, roll: s * sd.roll },
+					),
+					root: base.clone().setZ(sd.z),
+					dir: sdir,
+					t0: st0,
+					t1: st1,
+					fold: 0.9,
+					phase: ph + sd.pos * 3 + (s > 0 ? 0 : 1.6),
+					frost: 0.15,
+					flex: 0.7,
+				});
 			}
 		}
 
-		// 侧枝：主臂尖端经过之后才开始长
-		for (const sd of sideDesign) {
-			const base = dir.clone().multiplyScalar(coreR * 0.55 + (armLen - coreR * 0.55) * sd.pos);
-			const passT = a0 + (a1 - a0) * Math.pow(sd.pos, 1.15);
-			for (const side of [-1, 1]) {
-				const sa = ang + side * (Math.PI / 3);
-				const sdir = new THREE.Vector3(Math.cos(sa), Math.sin(sa), 0);
-				const st0 = passT + r(0.0, 0.04);
-				const st1 = st0 + 0.16 + (sd.len / R) * 0.35 + r(-0.02, 0.03);
-				pieces.push({ geo: place(bladeGeometry({ length: sd.len, width: sd.width, thickness: T * 0.85, blunt: sd.blunt }), base, sa), root: base, dir: sdir, t0: st0, t1: st1, min: 0, frost: 0.2 });
-				// 三级小枝：平行于主臂向外
-				for (let j = 0; j < sd.tert; j++) {
-					const tp = 0.3 + j * 0.28;
-					const tb = base.clone().addScaledVector(sdir, sd.len * tp);
-					const tl = sd.len * r(0.22, 0.34) * (1 - tp * 0.4);
-					const tt0 = st0 + (st1 - st0) * tp + r(0.01, 0.04);
-					pieces.push({ geo: place(bladeGeometry({ length: tl, width: sd.width * 0.55, thickness: T * 0.7 }), tb, ang), root: tb, dir: dir.clone(), t0: tt0, t1: tt0 + 0.13 + r(0, 0.04), min: 0, frost: 0.3 });
-				}
-			}
+		// 尖端的小晶体
+		if (tipGem) {
+			const tb = dir.clone().multiplyScalar(coreR * 0.4 + armL * 0.93);
+			pieces.push({ geo: place(gem(R * 0.055, R * 0.05), tb, ang), root: tb, dir, t0: a1 - 0.04, t1: a1 + 0.16, fold: 0, phase: ph, frost: 0.4, flex: 0 });
 		}
 
-		// 尖端六角小片
-		if (tipPlate) {
-			const tb = dir.clone().multiplyScalar(armLen * 0.96);
-			pieces.push({ geo: place(hexPlate(R * 0.07, T * 0.8), tb, ang), root: tb, dir, t0: a1 - 0.02, t1: a1 + 0.14, min: 0, frost: 0.45 });
+		// 斜着长出平面的小冰针：不同深度的细节
+		for (let j = 0; j < 2; j++) {
+			const at = r(0.28, 0.7);
+			const base = dir.clone().multiplyScalar(coreR * 0.4 + armL * at);
+			const side = j ? 1 : -1;
+			const na = ang + side * r(0.35, 0.7);
+			const nl = R * r(0.08, 0.13);
+			pieces.push({
+				geo: place(
+					loft(nl, [
+						{ s: 0, w: R * 0.022, t: R * 0.02 },
+						{ s: 0.4, w: R * 0.026, t: R * 0.022 },
+						{ s: 1, w: 0, t: 0 },
+					], { ridge: 1 }),
+					base,
+					na,
+					{ pitch: r(0.5, 0.9) * (rnd() < 0.7 ? 1 : -1) },
+				),
+				root: base,
+				dir: V(Math.cos(na), Math.sin(na), 0),
+				t0: a0 + (a1 - a0) * at + 0.08,
+				t1: a0 + (a1 - a0) * at + 0.3,
+				fold: 0.5,
+				phase: ph + j * 2.1,
+				frost: 0.1,
+				flex: 1.2,
+			});
 		}
 	}
 
 	const merged = mergeGeometries(pieces.map(withAttributes), false)!;
 	pieces.forEach((p) => p.geo.dispose());
 	merged.computeBoundingSphere();
-	// 生长时形状会变，包围球按最大尺寸留足
-	merged.boundingSphere!.radius = R * 1.6;
+	merged.boundingSphere!.radius = R * 1.7;
 	return merged;
 }
 
-/** 漂浮的小冰晶碎片：拉长的八面体 */
+/** 漂浮的小冰晶：两头尖的六棱柱 */
 export function shardGeometry() {
-	const g = new THREE.OctahedronGeometry(1, 0);
-	g.scale(0.22, 1, 0.12);
-	return g;
+	return ringStack([
+		{ r: 0.0, z: -1 },
+		{ r: 0.32, z: -0.62 },
+		{ r: 0.34, z: 0.45 },
+		{ r: 0.0, z: 1 },
+	]);
 }
