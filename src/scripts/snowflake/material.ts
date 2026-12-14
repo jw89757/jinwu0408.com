@@ -34,21 +34,17 @@ export function createIceMaterial(opts: { mobile: boolean }) {
 	const mat = new THREE.MeshPhysicalMaterial({
 		color: new THREE.Color('#eef0ff'),
 		metalness: 0,
-		roughness: 0.035,
+		// 参考那朵花的质感：半透明、自身柔和发光、边缘亮，而不是镜面反光。
+		// 所以反射和高光都压得很低（不会再有一闪一闪的白点），亮度主要来自下面注入的柔光。
+		roughness: 0.2,
 		transmission: 1,
-		thickness: 0.3,
+		thickness: 0.6,
 		ior: 1.31,
-		attenuationColor: new THREE.Color('#b9b4ff'),
-		attenuationDistance: 4.0,
-		specularIntensity: 1,
+		attenuationColor: new THREE.Color('#c9c2ff'),
+		attenuationDistance: 2.5,
+		specularIntensity: 0.35,
 		specularColor: new THREE.Color('#ffffff'),
-		clearcoat: 1,
-		clearcoatRoughness: 0.06,
-		iridescence: opts.mobile ? 0 : 0.18,
-		iridescenceIOR: 1.3,
-		iridescenceThicknessMinimum: 180,
-		iridescenceThicknessMaximum: 420,
-		envMapIntensity: 1.8,
+		envMapIntensity: 0.4,
 		side: THREE.DoubleSide,
 		transparent: false,
 	});
@@ -110,7 +106,7 @@ export function createIceMaterial(opts: { mobile: boolean }) {
 				float frostMask = smoothstep(0.5, 0.85, fr) * (0.25 + vFrost);
 				// 刚长出来的生长前沿也带一点霜
 				frostMask += (1.0 - smoothstep(0.6, 1.0, vGrowth)) * 0.35;
-				roughnessFactor = mix(roughnessFactor, 0.24, clamp(frostMask, 0.0, 1.0));`,
+				roughnessFactor = mix(roughnessFactor, 0.55, clamp(frostMask, 0.0, 1.0));`,
 			)
 			.replace(
 				'#include <normal_fragment_maps>',
@@ -121,18 +117,31 @@ export function createIceMaterial(opts: { mobile: boolean }) {
 					vec3 g = vec3(sfNoise(q + vec3(0.7,0.0,0.0)) - n0, sfNoise(q + vec3(0.0,0.7,0.0)) - n0, 0.0);
 					// 细微的裂纹：噪声的"等高线"
 					float crack = 1.0 - smoothstep(0.0, 0.035, abs(sfNoise(vObj * 5.0) - 0.5));
-					normal = normalize(normal + g * 0.12 * (0.3 + vFrost) + crack * 0.06 * vec3(g.y, -g.x, 0.0));
+					normal = normalize(normal + g * 0.05 * (0.3 + vFrost) + crack * 0.03 * vec3(g.y, -g.x, 0.0));
 				}`,
 			)
 			.replace(
 				'#include <emissivemap_fragment>',
 				/* glsl */ `#include <emissivemap_fragment>
 				{
+					// 像花瓣一样的透光：中心偏暖（桃色），向外过渡到淡蓝紫，边缘一圈柔亮的轮廓
 					vec3 vdir = normalize(vViewPosition);
-					float fres = pow(1.0 - abs(dot(normal, vdir)), 3.0);
+					float ndv = abs(dot(normal, vdir));
+					float fres = pow(1.0 - ndv, 2.6);
+					float r = length(vObj.xy) / 1.55;
+					vec3 warm = vec3(1.0, 0.70, 0.52);
+					vec3 cool = vec3(0.58, 0.64, 1.0);
+					vec3 body = mix(warm, cool, smoothstep(0.02, 0.5, r));
+					// 体内的"纤维"：沿半径方向拉长的噪声，像花瓣里的脉络
+					vec2 dir2 = r > 1e-3 ? vObj.xy / (r * 1.55) : vec2(1.0, 0.0);
+					float vein = sfFbm(vec3(dot(vObj.xy, vec2(-dir2.y, dir2.x)) * 22.0, r * 3.0, vObj.z * 4.0));
+					float inner = (0.03 + 0.2 * exp(-r * 4.5)) * (0.5 + 0.9 * vein);
+					// 生长前沿更亮一点，像光沿着冰晶往外流
+					float front = (1.0 - smoothstep(0.55, 1.0, vGrowth)) * step(0.001, vGrowth) * 0.12;
 					float crack = 1.0 - smoothstep(0.0, 0.02, abs(sfNoise(vObj * 5.0) - 0.5));
-					float inner = 0.035 + 0.05 * sfFbm(vObj * 2.5);
-					totalEmissiveRadiance += uRim * fres * 0.3 + vec3(0.78, 0.8, 1.0) * inner + vec3(0.9, 0.92, 1.0) * crack * 0.04;
+					totalEmissiveRadiance += body * (inner + front)
+						+ mix(uRim, vec3(0.92, 0.94, 1.0), 0.55) * fres * 1.15
+						+ vec3(0.9, 0.92, 1.0) * crack * 0.025;
 				}`,
 			);
 	};

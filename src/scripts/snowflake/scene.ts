@@ -172,7 +172,7 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	const pmrem = new THREE.PMREMGenerator(renderer);
 	const room = new RoomEnvironment();
 	scene.environment = pmrem.fromScene(room, 0.04).texture;
-	scene.environmentIntensity = 0.7;
+	scene.environmentIntensity = 0.35;
 	// 把环境里最亮的灯板转到侧后方，避免雪花正对镜头时整片反白
 	scene.environmentRotation.set(0.5, Math.PI * 0.8, 0);
 	room.dispose();
@@ -181,11 +181,11 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	camera.position.set(0, 0, 10);
 
 	// ---- 灯光：柔和的主光 + 两盏轮廓光 + 背后一盏淡紫色的透光 ----
-	const key = new THREE.DirectionalLight('#f3f1ff', 1.7);
+	const key = new THREE.DirectionalLight('#f3f1ff', 0.55);
 	key.position.set(-4, 5, 6);
-	const rimA = new THREE.DirectionalLight('#8f7dff', 2.6);
+	const rimA = new THREE.DirectionalLight('#8f7dff', 1.2);
 	rimA.position.set(5, 2, -5);
-	const rimB = new THREE.DirectionalLight('#6fa0ff', 1.6);
+	const rimB = new THREE.DirectionalLight('#6fa0ff', 0.8);
 	rimB.position.set(-5, -3, -4);
 	const back = new THREE.PointLight('#c9b8ff', 4, 14, 1.4);
 	back.position.set(0.6, 1.2, -4.5);
@@ -233,10 +233,10 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	scene.add(dust);
 	const dustMat = dust.material as THREE.ShaderMaterial;
 
-	// ---- 后期：克制的 bloom + 色调映射 ----
+	// ---- 后期：柔和、范围大的 bloom，让整片雪花像花瓣一样透出光晕，而不是零星闪点 ----
 	const composer = new EffectComposer(renderer);
 	composer.addPass(new RenderPass(scene, camera));
-	const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.45, 0.95);
+	const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.85, 0.32);
 	composer.addPass(bloom);
 	composer.addPass(new OutputPass());
 
