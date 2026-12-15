@@ -30,7 +30,7 @@ const t = UI[lang];
 	</div>
 	<div class="hero-text">
 		<h1>Jin Wu</h1>
-		<p class="role">Machine Learning Engineer</p>
+		<p class="role"><span>Machine Learning Engineer</span><span class="sep" aria-hidden="true"> · </span><span>Trader</span></p>
 		<span class="rule" aria-hidden="true"></span>
 		<div class="cta">
 			<a class="btn" href={localize('/projects/', lang)}>{t.viewWork} <span aria-hidden="true">→</span></a>
@@ -151,6 +151,11 @@ const t = UI[lang];
 		font-weight: 300;
 		letter-spacing: 0.14em;
 		color: #d4cde0;
+	}
+	.role span { white-space: nowrap; }
+	@media (max-width: 899px) {
+		.role span { display: block; }
+		.role .sep { display: none; }
 	}
 	.rule {
 		display: block;

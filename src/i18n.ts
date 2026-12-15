@@ -17,12 +17,12 @@ export function langOf(path: string): Lang {
 export const UI = {
 	zh: {
 		htmlLang: 'zh-CN',
-		description: 'Jin Wu 的个人主页：机器学习工程师。记录工作和项目，也分享股票交易的思路和复盘。',
+		description: 'Jin Wu 的个人主页：机器学习工程师、交易者。记录工作和项目，也分享股票交易的思路和复盘。',
 		nav: { home: '首页', about: '关于', projects: '项目', trading: '交易', blog: '博客' },
 		switchLabel: 'EN',
 		switchTitle: 'Switch to English',
 		// 首页
-		aboutBig: '机器学习工程师，做了四年多大规模推荐系统，现在在 Hinge 做约会推荐，之前在 TikTok 做电商推荐。',
+		aboutBig: '机器学习工程师，也是交易者。做了多年大规模推荐系统，现在在 Hinge 做约会推荐，之前在 TikTok 做电商推荐。',
 		aboutSmall: '工作之外，我长期在做美股交易，喜欢用代码和 AI 搭自己的研究工具。这里记录我的工作和项目，也分享交易的思路和复盘。',
 		focus: ['推荐系统与机器学习', '美股交易与复盘', 'AI Agent 与工具'],
 		moreAbout: '更多关于我',
@@ -55,11 +55,11 @@ export const UI = {
 	},
 	en: {
 		htmlLang: 'en',
-		description: 'Jin Wu, machine learning engineer. Notes on work and projects, plus ideas and reviews from stock trading.',
+		description: 'Jin Wu, machine learning engineer and trader. Notes on work and projects, plus ideas and reviews from stock trading.',
 		nav: { home: 'Home', about: 'About', projects: 'Projects', trading: 'Trading', blog: 'Blog' },
 		switchLabel: '中文',
 		switchTitle: '切换到中文',
-		aboutBig: 'Machine learning engineer with 4+ years building large-scale recommender systems: dating recommendations at Hinge today, e-commerce recommendations at TikTok before that.',
+		aboutBig: 'Machine learning engineer and trader. I build large-scale recommender systems: dating recommendations at Hinge today, e-commerce recommendations at TikTok before that.',
 		aboutSmall: 'Outside of work I trade US stocks and build my own research tools with code and AI. This site is where I keep notes on my work and projects, and share my trading ideas and post-mortems.',
 		focus: ['Recommender systems & ML', 'US stock trading & reviews', 'AI agents & tools'],
 		moreAbout: 'More about me',
