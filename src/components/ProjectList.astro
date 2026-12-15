@@ -1,10 +1,12 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { type Lang, UI } from '../i18n';
 
 interface Props {
 	projects: CollectionEntry<'projects'>[];
+	lang?: Lang;
 }
-const { projects } = Astro.props;
+const { projects, lang = 'zh' } = Astro.props;
 ---
 
 <ul class="projects">
@@ -18,7 +20,7 @@ const { projects } = Astro.props;
 			<p class="muted small">
 				{p.data.role && <span>{p.data.role}</span>}
 				{p.data.stack.length > 0 && <span> · {p.data.stack.join(' / ')}</span>}
-				{p.data.repo && <span> · <a href={p.data.repo}>代码</a></span>}
+				{p.data.repo && <span> · <a href={p.data.repo}>{UI[lang].code}</a></span>}
 			</p>
 		</li>
 	))}

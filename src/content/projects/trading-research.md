@@ -7,6 +7,10 @@ stack: ['Python', 'LLM', 'Multi-agent', 'TradingView', 'Interactive Brokers API'
 featured: true
 order: 15
 art: 'chart'
+title_en: 'AI trading research assistant'
+summary_en: 'A multi-agent setup that helps me research stocks: separate agents look at fundamentals, news and technicals, then their views are merged into one research note.'
+year_en: '2025 – present'
+role_en: 'Personal project'
 ---
 
 交易里最费时间的是研究，而研究恰好是 AI 能帮上忙的地方。

@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { LINKS, NAV, SITE } from '../consts';
+import { langOf, localize, UI } from '../i18n';
 
 interface Props {
 	title?: string;
@@ -8,22 +9,35 @@ interface Props {
 	bodyClass?: string;
 }
 
-const { title, description = SITE.description, bodyClass } = Astro.props;
+const path = Astro.url.pathname;
+const lang = langOf(path);
+const t = UI[lang];
+const { title, description = t.description, bodyClass } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const path = Astro.url.pathname;
-const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const bare = localize(path, 'zh');
+const isActive = (href: string) => (href === '/' ? bare === '/' : bare.startsWith(href));
+// 切换语言：有对应页面就去对应页面；文章只有中文，英文版回到英文的文章列表
+const TRANSLATED = ['/', '/about/', '/projects/', '/trading/', '/blog/'];
+const other = lang === 'en' ? 'zh' : 'en';
+const switchHref = localize(TRANSLATED.includes(bare) ? bare : bare.startsWith('/blog/') ? '/blog/' : '/', other);
 const links = LINKS.filter((l) => l.href);
 ---
 
 <!doctype html>
-<html lang={SITE.lang}>
+<html lang={t.htmlLang}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="theme-color" content="#0e0b16" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="canonical" href={canonical} />
+		{TRANSLATED.includes(bare) && (
+			<>
+				<link rel="alternate" hreflang="zh-CN" href={new URL(bare, Astro.site)} />
+				<link rel="alternate" hreflang="en" href={new URL(localize(bare, 'en'), Astro.site)} />
+			</>
+		)}
 		<link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
 		<link rel="sitemap" href="/sitemap-index.xml" />
 		<title>{fullTitle}</title>
@@ -35,7 +49,7 @@ const links = LINKS.filter((l) => l.href);
 	</head>
 	<body class={bodyClass}>
 		<header>
-			<a class="name" href="/">
+			<a class="name" href={localize('/', lang)}>
 				<svg class="logo" viewBox="0 0 40 24" width="36" height="22" aria-hidden="true">
 					<g fill="rgba(226,216,242,0.55)" stroke="rgba(240,232,252,0.8)" stroke-width="0.6">
 						<path d="M20 2c3 4 4 9 0 20-4-11-3-16 0-20z" />
@@ -49,8 +63,9 @@ const links = LINKS.filter((l) => l.href);
 			</a>
 			<nav>
 				{NAV.map((item) => (
-					<a href={item.href} class:list={{ active: isActive(item.href) }}>{item.label}</a>
+					<a href={localize(item.href, lang)} class:list={{ active: isActive(item.href), 'nav-home': item.key === 'home' }}>{t.nav[item.key]}</a>
 				))}
+				<a class="lang-switch" href={switchHref} hreflang={other === 'en' ? 'en' : 'zh-CN'} lang={other === 'en' ? 'en' : 'zh-CN'} title={t.switchTitle}>{t.switchLabel}</a>
 			</nav>
 		</header>
 		<main>

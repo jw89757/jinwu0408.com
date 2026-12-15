@@ -1,6 +1,8 @@
 ---
 title: '我的交易笔记怎么记'
 description: '每笔交易之前写下理由，之后再回来对答案。交易栏目的第一篇。'
+title_en: 'How I keep my trading notes'
+description_en: 'Write down the reason before every trade, then come back later to check the answer. The first post in Trading.'
 pubDate: 2026-12-15
 tags: ['交易', '复盘']
 draft: true

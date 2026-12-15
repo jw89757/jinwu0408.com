@@ -1,0 +1,108 @@
+---
+import Base from '../layouts/Base.astro';
+import { EDUCATION, EXPERIENCE, inLang } from '../consts';
+import { type Lang, localize, UI } from '../i18n';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = UI[lang];
+const experience = inLang(EXPERIENCE, lang);
+const education = inLang(EDUCATION, lang);
+const L = (path: string) => localize(path, lang);
+---
+
+{lang === 'zh' ? (
+	<Base title="关于" description="关于 Jin Wu">
+		<h1>关于我</h1>
+		<p>你好，我是 Jin Wu，一名机器学习工程师。</p>
+		<p>
+			我做了四年多大规模推荐系统：现在在 Hinge 做约会推荐，帮人遇到合适的人；之前在 TikTok 做电商推荐，
+			再往前在两家创业公司做计算机视觉。我关心的问题很朴素：模型怎么才能真正帮上忙。
+			论文里的指标是一回事，让它在真实的数据、真实的用户面前稳定地工作，是另一回事。我的工作大多落在后者。
+		</p>
+		<p>
+			工作之外，我长期在做美股交易。我的习惯是把每笔交易的理由写下来，事后再复盘；
+			也会用代码和 AI 搭一些研究工具，帮自己更快地看清一家公司和一段行情。
+			这些思路和复盘会放在<a href={L('/trading/')}>交易</a>栏目里分享。
+		</p>
+		<p>
+			剩下的时间我也停不下来折腾：把新出的模型和工具拿来做点实际的东西，
+			在家里的 Mac mini 上跑本地大模型和自用服务，最近在研究 AI Agent 能接手多少真实的工作。
+			这个网站就是其中一个产物，首页那朵冰莲也是一点点试出来的。
+		</p>
+		<p>我会在这里记录做过的项目、踩过的坑，以及最近在想的事。</p>
+
+		<h2>{t.experience}</h2>
+		<ul>
+			{experience.map((e) => (
+				<li><strong>{e.title}</strong> · {e.org}{e.place && <span class="muted">（{e.place}）</span>} <span class="muted">· {e.period}</span><br />{e.note}</li>
+			))}
+		</ul>
+		<h2>{t.education}</h2>
+		<ul>
+			{education.map((e) => (
+				<li>{e.title} · {e.org} <span class="muted">· {e.period}</span></li>
+			))}
+		</ul>
+		<p class="muted small">更完整的经历在我的 <a href="https://www.linkedin.com/in/jin0408/">LinkedIn</a> 上。</p>
+
+		<h2>工作之外</h2>
+		<p>
+			喜欢搭东西：一个网站、一台家庭服务器、一个能自己跑起来的小工具。
+			也喜欢研究一个东西为什么好看，比如这朵冰莲的光应该从哪边打过来。
+		</p>
+
+		<h2>关于这个网站</h2>
+		<p>
+			用 <a href="https://astro.build">Astro</a> 搭建，内容都是 Markdown 文件。
+			搭建过程写在了<a href="/blog/hello-again/">第一篇文章</a>里。
+		</p>
+	</Base>
+) : (
+	<Base title="About" description="About Jin Wu">
+		<h1>About me</h1>
+		<p>Hi, I’m Jin Wu, a machine learning engineer.</p>
+		<p>
+			I have spent more than four years building large-scale recommender systems. Today I work on dating recommendations at Hinge,
+			helping people meet the right person; before that I worked on e-commerce recommendations at TikTok, and before that on computer
+			vision at two startups. The question I care about is a simple one: how do you make a model actually useful? Metrics in a paper are
+			one thing. Making a model work reliably on real data, in front of real users, is another, and that is where most of my work lives.
+		</p>
+		<p>
+			Outside of work, I have been trading US stocks for years. I write down the reason for every trade and review it afterwards, and I
+			build research tools with code and AI to understand a company or a market move faster. I share those ideas and reviews in the
+			<a href={L('/trading/')}>Trading</a> section.
+		</p>
+		<p>
+			The rest of the time I keep tinkering: putting new models and tools to work on something real, running local LLMs and self-hosted
+			services on a Mac mini at home, and lately exploring how much real work AI agents can take over. This site is one of those
+			experiments, and the ice lotus on the homepage took a lot of trial and error.
+		</p>
+		<p>Here I keep notes on what I have built, the mistakes I made along the way, and what I am thinking about lately.</p>
+
+		<h2>{t.experience}</h2>
+		<ul>
+			{experience.map((e) => (
+				<li><strong>{e.title}</strong> · {e.org}{e.place && <span class="muted"> ({e.place})</span>} <span class="muted">· {e.period}</span><br />{e.note}</li>
+			))}
+		</ul>
+		<h2>{t.education}</h2>
+		<ul>
+			{education.map((e) => (
+				<li>{e.title} · {e.org} <span class="muted">· {e.period}</span></li>
+			))}
+		</ul>
+		<p class="muted small">More on <a href="https://www.linkedin.com/in/jin0408/">LinkedIn</a>.</p>
+
+		<h2>Outside of work</h2>
+		<p>
+			I like building things: a website, a home server, a small tool that runs on its own. I also like figuring out why something looks
+			good, like which side the light on this ice lotus should come from.
+		</p>
+
+		<h2>About this site</h2>
+		<p>
+			Built with <a href="https://astro.build">Astro</a>; all content is Markdown files. I wrote about how it was built in the
+			<a href="/blog/hello-again/">first post</a> (in Chinese).
+		</p>
+	</Base>
+)}

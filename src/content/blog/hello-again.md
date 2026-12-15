@@ -1,12 +1,13 @@
 ---
 title: '重新拿回 jinwu0408.com'
 description: '一个放了好几年没用的域名，和一个从零开始的个人网站。'
+title_en: 'Reclaiming jinwu0408.com'
+description_en: 'A domain that sat unused for years, and a personal site built from scratch.'
 pubDate: 2026-12-14
 tags: ['建站', '笔记']
 draft: false
 ---
 
-> 这是一篇草稿（`draft: false`），只在本地预览时显示。改完把 `draft` 删掉或改成 `false` 就会发布。下面的文字是起个头，用你自己的话改。
 
 ## 一个快被忘掉的域名
 

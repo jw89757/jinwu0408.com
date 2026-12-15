@@ -9,6 +9,8 @@ repo: 'https://github.com/jw89757/jinwu0408.com'
 featured: true
 order: 10
 cover: '/covers/site.webp'
+summary_en: 'This website. The moving ice lotus on the homepage is one image plus a WebGL shader: it blooms out of the dark, then the fronds sway and light sweeps across the flower.'
+role_en: 'Personal project'
 ---
 
 一个放了好几年没用的域名，重新搭成了个人主页和博客。

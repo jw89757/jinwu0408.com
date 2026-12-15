@@ -2,6 +2,10 @@
 // 首页第一屏：用 Jin 给的参考图本身做画面（图里原来的文字已经擦掉），名字、按钮用真实网页文字叠在左边。
 // 动态全是 CSS：冰莲缓慢"呼吸"、高光微微闪动、几片冰瓣慢慢飘过，鼠标移动时画面有一点视差。
 // 之前的 Three.js 版本代码还在 src/scripts/bloom/（/lab/ 页面可以看），首页不再加载它。
+import { type Lang, localize, UI } from '../i18n';
+
+const { lang = 'zh' } = Astro.props as { lang?: Lang };
+const t = UI[lang];
 ---
 
 <script is:inline>
@@ -29,11 +33,11 @@
 		<p class="role">Machine Learning Engineer</p>
 		<span class="rule" aria-hidden="true"></span>
 		<div class="cta">
-			<a class="btn" href="/projects/">View Work <span aria-hidden="true">→</span></a>
-			<a class="plain" href="/about/">About Me</a>
+			<a class="btn" href={localize('/projects/', lang)}>{t.viewWork} <span aria-hidden="true">→</span></a>
+			<a class="plain" href={localize('/about/', lang)}>{t.aboutMe}</a>
 		</div>
 	</div>
-	<a class="scroll-mouse" href="#intro" aria-label="往下看"><span></span></a>
+	<a class="scroll-mouse" href="#intro" aria-label={t.scrollDown}><span></span></a>
 </section>
 
 <style>

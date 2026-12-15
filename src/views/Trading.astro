@@ -1,0 +1,22 @@
+---
+import PostList from '../components/PostList.astro';
+import Base from '../layouts/Base.astro';
+import { type Lang, UI } from '../i18n';
+import { getPosts } from '../lib';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = UI[lang];
+// 带「交易」标签的文章会自动出现在这里
+const posts = (await getPosts()).filter((p) => p.data.tags.includes('交易'));
+---
+
+<Base title={t.tradingPageTitle} description={lang === 'en' ? 'Stock trading notes by Jin Wu: ideas, reviews and tools' : 'Jin Wu 的股票交易笔记：思路、复盘和工具'}>
+	<h1>{t.tradingPageTitle}</h1>
+	<p>{t.tradingIntro}</p>
+	<p class="muted small">{t.tradingDisclaimer}</p>
+
+	<h2>{t.notes}</h2>
+	{posts.length > 0 && t.postsInChinese && <p class="muted small">{t.postsInChinese}</p>}
+	<PostList posts={posts} lang={lang} empty={posts.length === 0 ? '' : undefined} />
+	{posts.length === 0 && <p class="muted small">{t.tradingFirst} <a href="/rss.xml">RSS</a></p>}
+</Base>

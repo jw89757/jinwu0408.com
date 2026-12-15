@@ -1,0 +1,17 @@
+---
+import PostList from '../components/PostList.astro';
+import Base from '../layouts/Base.astro';
+import { type Lang, UI } from '../i18n';
+import { getPosts } from '../lib';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = UI[lang];
+const posts = await getPosts();
+---
+
+<Base title={t.nav.blog} description={lang === 'en' ? 'Blog by Jin Wu' : 'Jin Wu 的博客'}>
+	<h1>{t.nav.blog}</h1>
+	<p class="muted">{t.blogIntro} <a href="/rss.xml">RSS</a></p>
+	{t.postsInChinese && <p class="muted small">{t.postsInChinese}</p>}
+	<PostList posts={posts} lang={lang} />
+</Base>

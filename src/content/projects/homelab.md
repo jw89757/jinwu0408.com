@@ -7,6 +7,9 @@ stack: ['macOS', 'Docker', 'Ollama', 'Nextcloud', 'pm2']
 featured: true
 order: 20
 art: 'server'
+title_en: 'Mac mini home server'
+summary_en: 'A Mac mini at home used as a small server: local LLMs, a self-hosted cloud drive, and a few long-running tools for myself.'
+role_en: 'Personal project'
 ---
 
 一台安静、省电、一直开着的机器，用来折腾那些不想放到云上的东西。

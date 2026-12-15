@@ -1,22 +1,27 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { type Lang, UI } from '../i18n';
 import { formatDate } from '../lib';
 
 interface Props {
 	posts: CollectionEntry<'blog'>[];
+	lang?: Lang;
+	/** 没有文章时显示的文字；传空字符串就什么都不显示 */
+	empty?: string;
 }
-const { posts } = Astro.props;
+const { posts, lang = 'zh', empty = UI[lang].noPosts } = Astro.props;
+const t = UI[lang];
 ---
 
 {posts.length === 0 ? (
-	<p class="muted">还没有文章。</p>
+	empty && <p class="muted">{empty}</p>
 ) : (
 	<ul class="list">
 		{posts.map((post) => (
 			<li>
-				<a href={`/blog/${post.id}/`}>{post.data.title}</a>
-				{post.data.draft && <span class="tag">草稿</span>}
-				<time class="muted" datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+				<a href={`/blog/${post.id}/`}>{(lang === 'en' && post.data.title_en) || post.data.title}</a>
+				{post.data.draft && <span class="tag">{t.draft}</span>}
+				<time class="muted" datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, lang)}</time>
 			</li>
 		))}
 	</ul>
