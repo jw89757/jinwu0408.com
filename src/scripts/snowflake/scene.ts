@@ -7,23 +7,23 @@ import { buildSnowflake, mulberry32, shardGeometry } from './geometry';
 import { createIceMaterial } from './ice';
 
 // ---------------------------------------------------------------------------
-// 时间线（秒），一轮约 20 秒：
-//   晶核出现、主臂伸出、花瓣状冰片展开、侧枝长出 10s → 成形后静静呼吸 4.5s
-//   → 像花合拢一样收回晶核 4.5s → 晶核停留 1s → 下一片
+// 时间线（秒），一轮约 24 秒：
+//   晶核出现、主臂伸出、晶片展开、侧枝从主臂上连续长出 12s → 成形后静静呼吸 5s
+//   → 像花合拢一样收回晶核 5.5s → 晶核停留 1.2s → 下一片
 // 收回到只剩晶核时才换新的形状，看不到任何跳变。
 // ---------------------------------------------------------------------------
-const GROW = 10;
-const HOLD = 4.5;
-const RECEDE = 4.5;
-const REST = 1;
+const GROW = 12;
+const HOLD = 5;
+const RECEDE = 5.5;
+const REST = 1.2;
 const CYCLE = GROW + HOLD + RECEDE + REST;
 
 const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
-const easeOutQuad = (t: number) => 1 - (1 - t) * (1 - t);
 
 /** 给定一轮里的时间，返回生长进度 0..1 */
 function growthAt(t: number) {
-	if (t < GROW) return easeOutQuad(t / GROW) * 0.2 + easeInOutSine(t / GROW) * 0.8;
+	// 接近匀速、两头柔和：可见的生长均匀地铺满整个 12 秒，而不是前几秒就长完
+	if (t < GROW) return (t / GROW) * 0.45 + easeInOutSine(t / GROW) * 0.55;
 	if (t < GROW + HOLD) return 1;
 	if (t < GROW + HOLD + RECEDE) return 1 - easeInOutSine((t - GROW - HOLD) / RECEDE);
 	return 0;
@@ -61,8 +61,8 @@ function backgroundTexture() {
 	};
 	blob(240, 140, 620, 'rgba(46,26,70,0.45)'); // 左上的深紫
 	blob(860, 880, 640, 'rgba(12,20,48,0.45)'); // 右下的午夜蓝
-	blob(600, 400, 420, 'rgba(80,95,160,0.28)'); // 雪花身后一点冷光，让透过冰的折射有东西可看
-	blob(700, 560, 180, 'rgba(120,80,60,0.08)'); // 一点点暖色
+	blob(560, 330, 380, 'rgba(70,78,104,0.22)'); // 雪花身后一点中性的冷光，让透过冰的折射有东西可看
+	blob(680, 460, 160, 'rgba(120,90,70,0.06)'); // 一点点暖色
 	const img = g.getImageData(0, 0, 1024, 1024);
 	const d = img.data;
 	for (let i = 0; i < d.length; i += 4) {
@@ -90,14 +90,15 @@ function studioEnvironment(renderer: THREE.WebGLRenderer) {
 		m.lookAt(0, 0, 0);
 		env.add(m);
 	};
-	// 细长的灯条而不是一整块大灯板：宽大的冰面只在某些角度接住一条光，其余保持通透和暗部，明暗才有层次
-	panel(20, 1.6, [0.85, 0.9, 1], 9, [-2, 12, 7]); // 顶部灯条
-	panel(20, 1.0, [0.8, 0.86, 1], 6, [3, 10, -6]); // 顶部偏后的第二条
-	panel(1.6, 18, [0.62, 0.74, 1], 7, [-13, 1, 3]); // 左侧冷色灯条
-	panel(1.4, 16, [0.8, 0.74, 1], 6, [12, 2, -4]); // 右后淡紫轮廓
-	panel(10, 6, [0.55, 0.65, 1], 2.2, [0, 2, -14]); // 正后方的柔光，透过冰能看到
-	panel(9, 1.4, [1, 0.78, 0.6], 4, [6, -11, 5]); // 右下暖色灯条
-	panel(16, 10, [0.7, 0.78, 1], 0.35, [0, 0, 15]); // 镜头后方很淡的补光
+	// 产品摄影式布光：
+	//   左上方一块大而柔的主光；背后两侧冷银色的轮廓光（细长灯条，只在切面边缘留下一线高光）；
+	//   顶上一条细灯条勾出棱线；右下一条很淡的暖色反光；其余全是暗的"负补光"，保住对比。
+	panel(14, 9, [1, 1, 1], 3.4, [-9, 9, 7]); // 主光：左上前方，大而柔
+	panel(18, 0.7, [1, 1, 1], 9, [-1, 12, 3]); // 顶部细灯条：勾出棱线的细高光
+	panel(1.2, 16, [0.78, 0.86, 1], 8, [8, 2, -10]); // 右后冷银轮廓光
+	panel(1.0, 14, [0.82, 0.88, 1], 6, [-8, 3, -9]); // 左后冷银轮廓光
+	panel(14, 0.7, [0.85, 0.9, 1], 5, [0, 9, -11]); // 背后上方一条
+	panel(7, 0.9, [1, 0.82, 0.66], 1.8, [8, -9, 6]); // 右下很淡的暖色反光
 	const pmrem = new THREE.PMREMGenerator(renderer);
 	const tex = pmrem.fromScene(env, 0.04).texture;
 	pmrem.dispose();
@@ -130,11 +131,11 @@ function createBacklight() {
 				vec2 p = vUv - 0.5;
 				float r = length(p);
 				// 冷色的大柔光，右下带一点暖色；几道很淡的斜向光带，让折射里有明暗变化
-				vec3 col = vec3(0.19, 0.23, 0.34) * exp(-r * r * 12.0);
-				col += vec3(0.6, 0.38, 0.24) * 0.22 * exp(-dot(p - vec2(0.14, -0.12), p - vec2(0.14, -0.12)) * 40.0);
+				vec3 col = vec3(0.2, 0.215, 0.24) * exp(-r * r * 10.0);
+				col += vec3(0.6, 0.42, 0.3) * 0.12 * exp(-dot(p - vec2(0.14, -0.12), p - vec2(0.14, -0.12)) * 40.0);
 				float bands = 0.5 + 0.5 * sin((p.x * 0.8 + p.y) * 22.0 + uTime * 0.15);
 				float bands2 = 0.5 + 0.5 * sin((p.x - p.y * 0.6) * 15.0 - uTime * 0.11 + 1.3);
-				col *= 0.25 + 1.4 * pow(bands * bands2, 2.0);
+				col *= 0.15 + 1.6 * pow(bands * bands2, 2.0);
 				col += vec3(0.008, 0.01, 0.022);
 				gl_FragColor = vec4(col, 1.0);
 			}`,
@@ -201,6 +202,37 @@ function createDust(count: number) {
 }
 
 
+/** 离焦的前景碎冰：镜头前很近、完全虚掉的六角形光斑，带来前后纵深 */
+function createForeground(count: number) {
+	const c = document.createElement('canvas');
+	c.width = c.height = 256;
+	const g = c.getContext('2d')!;
+	g.filter = 'blur(22px)';
+	g.fillStyle = 'rgba(225,232,245,1)';
+	g.beginPath();
+	for (let i = 0; i < 6; i++) {
+		const a = (i * Math.PI) / 3 + 0.3;
+		const x = 128 + Math.cos(a) * 82;
+		const y = 128 + Math.sin(a) * 60;
+		i ? g.lineTo(x, y) : g.moveTo(x, y);
+	}
+	g.closePath();
+	g.fill();
+	const tex = new THREE.CanvasTexture(c);
+	tex.colorSpace = THREE.SRGBColorSpace;
+	const rnd = mulberry32(5);
+	return Array.from({ length: count }, (_, i) => {
+		const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.012 + rnd() * 0.014 });
+		const sp = new THREE.Sprite(mat);
+		const side = i % 2 ? 1 : -1;
+		const base = new THREE.Vector3(side * (1.6 + rnd() * 1.8), (rnd() - 0.5) * 2.6, 3.2 + rnd() * 2.2);
+		const size = 0.9 + rnd() * 1.0;
+		sp.scale.set(size, size, 1);
+		mat.rotation = rnd() * 6;
+		return { sp, base, ph: rnd() * 6.28, f: 0.03 + rnd() * 0.04, spin: (rnd() - 0.5) * 0.06 };
+	});
+}
+
 export interface SnowflakeOptions {
 	canvas: HTMLCanvasElement;
 	reducedMotion: boolean;
@@ -220,7 +252,7 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', alpha: false });
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.2;
+	renderer.toneMappingExposure = 1.1;
 	const maxDpr = mobile ? 1.5 : 2;
 	let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 	renderer.setPixelRatio(dpr);
@@ -228,7 +260,7 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	const scene = new THREE.Scene();
 	scene.background = backgroundTexture();
 	scene.environment = studioEnvironment(renderer);
-	scene.environmentIntensity = 1.6;
+	scene.environmentIntensity = 1.5;
 
 	const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 
@@ -278,7 +310,9 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 	const tmpQ = new THREE.Quaternion();
 	const tmpAxis = new THREE.Vector3();
 
-	const dust = createDust(mobile ? 90 : 200);
+	const dust = createDust(mobile ? 50 : 110);
+	const fore = createForeground(mobile ? 2 : 3);
+	fore.forEach((f) => scene.add(f.sp));
 	scene.add(dust);
 	const dustMat = dust.material as THREE.ShaderMaterial;
 
@@ -306,11 +340,32 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 		bloom.resolution.set(W * 0.5, H * 0.5);
 		camera.aspect = W / H;
 		camera.fov = W / H < 0.8 ? 42 : 30;
-		camera.updateProjectionMatrix();
+		layout();
 		dustMat.uniforms.uPixel.value = (dpr * H) / 900;
+	}
+
+	// ---- 构图：雪花只待在导航栏和标题之间的那块区域里，完全长开时也不会压到文字 ----
+	// 算出这块区域的中心和能用的半径，用镜头距离控制大小，用 view offset 把它挪到区域中心
+	let fitDist = 9;
+	function layout() {
+		const navBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 64;
+		const h1 = document.querySelector('.hero h1');
+		const headTop = h1 ? h1.getBoundingClientRect().top + window.scrollY : H * 0.7;
+		const top = Math.max(navBottom, 48) + 16;
+		const bottom = Math.max(top + 120, headTop - 28);
+		const cy = (top + bottom) / 2;
+		const k = Math.tan((camera.fov * Math.PI) / 360) / (H / 2); // 每像素对应的"单位距离"
+		const halfV = (bottom - top) / 2;
+		const halfH = W * 0.46;
+		// 雪花完全长开时，屏幕上竖向半径约 1.65、横向半径约 1.75（世界单位，含倾斜和透视余量）
+		fitDist = Math.max(1.65 / (k * halfV), 1.75 / (k * halfH));
+		camera.setViewOffset(W, H, 0, H / 2 - cy, W, H);
+		camera.updateProjectionMatrix();
 	}
 	resize();
 	window.addEventListener('resize', resize);
+	// 字体加载完标题位置可能会变，再排一次
+	document.fonts?.ready.then(resize);
 
 	// ---- 鼠标：弹簧阻尼 + 惯性 ----
 	const pointer = { x: 0, y: 0, active: false };
@@ -373,18 +428,18 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 		const tx = tiltX.step(pointer.active ? pointer.y * 0.28 : 0, dt);
 		const ty = tiltY.step(pointer.active ? pointer.x * 0.36 : 0, dt);
 		holder.rotation.set(-0.62 + tx + Math.sin(time * 0.19) * 0.04 * m, 0.22 + ty + Math.sin(time * 0.13) * 0.05 * m, 0.08);
-		holder.position.y = 0.5 + Math.sin(time * 0.35) * 0.04 * m;
+		holder.position.y = Math.sin(time * 0.35) * 0.03 * m;
 		// 鼠标的惯性也传到冰晶内部：弹簧速度让各根臂轻微地"拖后"
 		uniforms.uSway.value.set(-tiltY.velocity * 0.6, tiltX.velocity * 0.6);
 
 		// 镜头：围着雪花缓慢环绕，生长时推近一点
 		const az = debugAz != null ? Number(debugAz) : Math.sin(time * 0.06) * 0.32 * m + orbit.step(pointer.active ? pointer.x * 0.18 : 0, dt);
 		const el = 0.06 + lift.step(pointer.active ? -pointer.y * 0.1 : 0, dt);
-		const dist = 9.6 - 0.7 * easeInOutSine(g);
-		camera.position.set(Math.sin(az) * dist * Math.cos(el), Math.sin(el) * dist + 0.4, Math.cos(az) * dist * Math.cos(el));
-		camera.lookAt(0, 0.35, 0);
+		const dist = fitDist * (1 + 0.08 * (1 - easeInOutSine(g)));
+		camera.position.set(Math.sin(az) * dist * Math.cos(el), Math.sin(el) * dist, Math.cos(az) * dist * Math.cos(el));
+		camera.lookAt(0, 0, 0);
 		// 背光板始终在雪花正后方、面向镜头
-		backlight.mesh.position.set(0, 0.5, 0).addScaledVector(camera.position.clone().normalize(), -2.2);
+		backlight.mesh.position.set(0, 0, 0).addScaledVector(camera.position.clone().normalize(), -2.2);
 		backlight.mesh.quaternion.copy(camera.quaternion);
 		backlight.uniforms.uTime.value = time;
 
@@ -402,6 +457,10 @@ export function startSnowflake({ canvas, reducedMotion, mobile, onFirstFrame, fr
 		}
 		shards.instanceMatrix.needsUpdate = true;
 		dustMat.uniforms.uTime.value = time;
+		for (const f of fore) {
+			f.sp.position.set(f.base.x + Math.sin(time * f.f + f.ph) * 0.35, f.base.y + Math.cos(time * f.f * 0.8 + f.ph) * 0.25, f.base.z);
+			f.sp.material.rotation += f.spin * dt;
+		}
 
 		render();
 

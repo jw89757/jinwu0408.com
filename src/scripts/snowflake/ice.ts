@@ -36,15 +36,15 @@ export function createIceMaterial(opts: { growth: boolean } = { growth: true }) 
 	};
 
 	const mat = new THREE.MeshPhysicalMaterial({
-		color: new THREE.Color('#f4f8ff'),
+		color: new THREE.Color('#ffffff'),
 		metalness: 0,
-		roughness: 0.07,
+		roughness: 0.035,
 		transmission: 1,
-		thickness: 0.45,
+		thickness: 0.5,
 		ior: 1.31,
-		dispersion: 0.12,
-		attenuationColor: new THREE.Color('#b8cdf5'),
-		attenuationDistance: 1.4,
+		dispersion: 0.08,
+		attenuationColor: new THREE.Color('#e3ebf6'),
+		attenuationDistance: 2.6,
 		specularIntensity: 1,
 		specularColor: new THREE.Color('#ffffff'),
 		envMapIntensity: 1,
@@ -139,8 +139,10 @@ export function createIceMaterial(opts: { growth: boolean } = { growth: true }) 
 					vec3 q = vRest;
 					// 霜：大块的磨砂区域 + 每块晶体自己的霜量；刚长出的冰更毛糙
 					float fb = iFbm(q * 3.4);
-					float frost = smoothstep(0.5, 0.82, fb) * (0.1 + 0.9 * vFrost);
-					frost = max(frost, (1.0 - smoothstep(0.4, 1.0, vGrowth)) * 0.45);
+					// 霜只是薄薄的一层：只在噪声的高处出现，而且边缘是细碎的颗粒，不是成片的白
+					float grain = iNoise(q * 70.0);
+					float frost = smoothstep(0.56, 0.84, fb + (grain - 0.5) * 0.18) * (0.08 + 0.75 * vFrost);
+					frost = max(frost, (1.0 - smoothstep(0.4, 1.0, vGrowth)) * 0.25);
 					gFrost = clamp(frost, 0.0, 1.0);
 					// 内部的细裂纹：噪声的等值线，只在一部分区域出现
 					float cn = iNoise(q * vec3(11.0, 11.0, 6.0));
@@ -157,25 +159,25 @@ export function createIceMaterial(opts: { growth: boolean } = { growth: true }) 
 			.replace(
 				'#include <roughnessmap_fragment>',
 				/* glsl */ `#include <roughnessmap_fragment>
-				roughnessFactor = clamp(mix(roughnessFactor, 0.48, gFrost) + gCrack * 0.15, 0.03, 1.0);`,
+				roughnessFactor = clamp(mix(roughnessFactor, 0.34, gFrost) + gCrack * 0.12, 0.025, 1.0);`,
 			)
 			.replace(
 				'#include <normal_fragment_maps>',
 				/* glsl */ `#include <normal_fragment_maps>
 				{
-					vec3 q = vRest * 40.0;
+					vec3 q = vRest * 55.0;
 					vec3 j = vec3(iNoise(q), iNoise(q + 11.3), iNoise(q + 27.1)) - 0.5;
-					normal = normalize(normal + j * (0.03 + gFrost * 0.22 + gCrack * 0.25));
+					normal = normalize(normal + j * (0.012 + gFrost * 0.12 + gCrack * 0.2));
 				}`,
 			)
-			.replace('material.transmission = transmission;', 'material.transmission = transmission * (1.0 - gFrost * 0.55);')
+			.replace('material.transmission = transmission;', 'material.transmission = transmission * (1.0 - gFrost * 0.4);')
 			.replace(
 				'#include <emissivemap_fragment>',
 				/* glsl */ `#include <emissivemap_fragment>
 				{
 					// 只有一点点：霜面里散射的冷光、裂纹和气泡接住的光
-					totalEmissiveRadiance += vec3(0.62, 0.7, 0.92) * gFrost * 0.11;
-					totalEmissiveRadiance += vec3(0.85, 0.9, 1.0) * (gCrack * 0.035 + max(gBubble, 0.0) * 0.05);
+					totalEmissiveRadiance += vec3(0.8, 0.84, 0.92) * gFrost * 0.02;
+					totalEmissiveRadiance += vec3(0.88, 0.91, 1.0) * (gCrack * 0.025 + max(gBubble, 0.0) * 0.04);
 				}`,
 			);
 	};

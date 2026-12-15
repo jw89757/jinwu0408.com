@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // 雕塑感的冰晶雪花。
 // 不再是"细杆 + 分叉"的雪花符号，而是一件由很多块有厚度、有切面的晶体拼成的冰雕：
 //   · 中心：切面晶核（像切割过的宝石）
-//   · 两圈宽大的薄冰片，像花瓣一样前后交叠（一圈对着主臂，一圈插在主臂之间、稍微靠后）
+//   · 晶核外一块六角薄板，再加两圈小六角晶片前后交叠（一圈对着主臂，一圈插在主臂之间、稍微靠后）
 //   · 六根主臂：横截面是带中脊的菱形，根部厚、向尖端逐渐变细变薄，略微向镜头翘起
 //   · 侧枝、主臂背后的扇形薄片、尖端小晶体、斜着长出平面的小冰针，分布在不同深度
 // 每块晶体都带着自己的"生长时间表"和"折叠角度"，着色器让它们各自从晶核长出、像花瓣一样展开。
@@ -40,7 +40,7 @@ interface LoftOpts {
 
 /**
  * 沿 +X 放样的一块晶体，根部在原点、Z 朝镜头。
- * 截面是 8 个点的多边形（两侧锋利的边 + 上下各一条中脊），用平直着色时每个面都是清楚的切面。
+ * 截面是 10 个点的多边形（上下各一条中脊、两侧带窄倒角的边），用平直着色时每个面都是清楚的切面。
  */
 function loft(L: number, stations: Station[], { ridge = 0.7, cup = 0, curl = 0 }: LoftOpts = {}) {
 	const rings: THREE.Vector3[][] = stations.map(({ s, w, t }) => {
@@ -50,21 +50,25 @@ function loft(L: number, stations: Station[], { ridge = 0.7, cup = 0, curl = 0 }
 		const ht = t / 2;
 		const lift = cup * hw;
 		const sh = ht * (1 - 0.42 * ridge); // 斜切面的高度
+		// 两侧的锋利边缘各切一道很窄的倒角面：细长的灯条只会在这条窄面上留下一线细高光
+		const e = ht * 0.24;
 		const pts: [number, number][] = [
-			[hw, lift],
+			[hw, lift + e],
 			[hw * 0.42, sh + lift * 0.45],
 			[0, ht],
 			[-hw * 0.42, sh + lift * 0.45],
-			[-hw, lift],
+			[-hw, lift + e],
+			[-hw, lift - e],
 			[-hw * 0.42, -sh + lift * 0.45],
 			[0, -ht],
 			[hw * 0.42, -sh + lift * 0.45],
+			[hw, lift - e],
 		];
 		return pts.map(([y, z]) => new THREE.Vector3(x, y, z + z0));
 	});
 	const pos: number[] = [];
 	const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-	const n = 8;
+	const n = rings[0].length;
 	for (let i = 0; i < rings.length - 1; i++) {
 		const A = rings[i];
 		const B = rings[i + 1];
@@ -186,98 +190,107 @@ export function buildSnowflake(seed: number, R = 1.55) {
 	const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 	// ---- 每片雪花的"设计"：六重对称，但比例每次略有不同 ----
-	const coreR = R * r(0.12, 0.15);
-	const armW = R * r(0.085, 0.1);
-	const armT = R * r(0.055, 0.07);
-	const petalL = R * r(0.32, 0.4);
-	const petalW = R * r(0.19, 0.23);
-	const backL = R * r(0.4, 0.48);
-	const backW = R * r(0.2, 0.25);
+	// 统一成一种语言：六角晶片 + 有锥度的晶棱，末端都是钝的六角形收口，没有尖刺
+	const coreR = R * r(0.11, 0.13);
+	const plateR = R * r(0.27, 0.32);
+	const armW = R * r(0.08, 0.094);
+	const armT = R * r(0.05, 0.062);
+	const petalL = R * r(0.2, 0.24);
+	const petalW = R * r(0.13, 0.155);
+	const backL = R * r(0.24, 0.29);
+	const backW = R * r(0.14, 0.17);
 	const sideN = 3;
 	const sides = Array.from({ length: sideN }, (_, i) => ({
-		pos: 0.36 + i * r(0.17, 0.2),
-		len: R * (0.36 - i * 0.085) * r(0.85, 1.1),
-		w: R * (0.07 - i * 0.012),
-		z: (i % 2 ? -1 : 1) * R * 0.022,
-		roll: (i % 2 ? -1 : 1) * r(0.12, 0.3),
+		pos: 0.38 + i * r(0.16, 0.18),
+		len: R * (0.3 - i * 0.07) * r(0.9, 1.08),
+		w: R * (0.075 - i * 0.012),
+		z: (i % 2 ? -1 : 1) * R * 0.016,
+		roll: (i % 2 ? -1 : 1) * r(0.08, 0.2),
 	}));
 	const sectorPlate = rnd() < 0.7;
-	const tipGem = rnd() < 0.75;
 
-	// ---- 晶核 ----
-	pieces.push({ geo: gem(coreR, R * 0.12), root: V(), dir: V(1, 0, 0), t0: 0, t1: 0.2, fold: 0, phase: 0, frost: 0.25, flex: 0, min: 0.35 });
-	pieces.push({ geo: place(gem(coreR * 0.55, R * 0.18), V(), Math.PI / 6), root: V(), dir: V(1, 0, 0), t0: 0.02, t1: 0.18, fold: 0, phase: 0, frost: 0.05, flex: 0, min: 0.3 });
+	/** 有锥度的六角晶片的截面：根部收窄、中段最宽、末端是钝的六角收口 */
+	const hexPlate = (w: number, t: number): Station[] => [
+		{ s: 0, w: w * 0.5, t: t * 0.8 },
+		{ s: 0.28, w, t },
+		{ s: 0.72, w: w * 0.96, t: t * 0.9 },
+		{ s: 0.93, w: w * 0.56, t: t * 0.62 },
+		{ s: 1, w: w * 0.22, t: t * 0.35 },
+	];
+
+	// ---- 晶核：切面宝石 + 一块六角薄板把晶核和六根主臂连成一体 ----
+	pieces.push({ geo: gem(coreR, R * 0.11), root: V(), dir: V(1, 0, 0), t0: 0, t1: 0.22, fold: 0, phase: 0, frost: 0.2, flex: 0, min: 0.35 });
+	pieces.push({ geo: place(gem(coreR * 0.55, R * 0.16), V(), Math.PI / 6), root: V(), dir: V(1, 0, 0), t0: 0.02, t1: 0.2, fold: 0, phase: 0, frost: 0.02, flex: 0, min: 0.3 });
+	pieces.push({
+		geo: ringStack(
+			[
+				{ r: plateR * 0.94, z: -R * 0.012 },
+				{ r: plateR, z: 0 },
+				{ r: plateR * 0.94, z: R * 0.012 },
+				{ r: plateR * 0.45, z: R * 0.024 },
+			],
+			0,
+		),
+		root: V(),
+		dir: V(1, 0, 0),
+		t0: 0.04,
+		t1: 0.42,
+		fold: 0,
+		phase: 0,
+		frost: 0.35,
+		flex: 0,
+		min: 0.12,
+	});
 
 	for (let k = 0; k < 6; k++) {
 		const ang = (k * Math.PI) / 3;
 		const dir = V(Math.cos(ang), Math.sin(ang), 0);
 		const mid = ang + Math.PI / 6;
 		const midDir = V(Math.cos(mid), Math.sin(mid), 0);
-		const lag = r(-0.03, 0.03);
+		const lag = r(-0.035, 0.035);
 		const ph = k * 1.047 + r(0, 0.5);
 
-		// 内圈花瓣：宽、薄、两侧翘起、尖端朝镜头微翘，叠在主臂上方
+		// 内圈：主臂上方的小六角晶片（比上一版小很多，只是晶核向外的过渡）
 		pieces.push({
-			geo: place(
-				loft(petalL, [
-					{ s: 0, w: petalW * 0.3, t: R * 0.03 },
-					{ s: 0.25, w: petalW * 0.85, t: R * 0.036 },
-					{ s: 0.62, w: petalW, t: R * 0.032 },
-					{ s: 0.88, w: petalW * 0.72, t: R * 0.026 },
-					{ s: 1, w: petalW * 0.34, t: R * 0.02 },
-				], { ridge: 0.85, cup: 0.18, curl: 0.12 }),
-				V(),
-				ang,
-				{ z: R * 0.035 },
-			),
-			root: V(0, 0, R * 0.035),
+			geo: place(loft(petalL, hexPlate(petalW, R * 0.028), { ridge: 0.7, cup: 0.08, curl: 0.06 }), V(), ang, { z: R * 0.03 }),
+			root: V(0, 0, R * 0.03),
 			dir,
-			t0: 0.05 + lag,
-			t1: 0.42 + lag,
-			fold: 1.15,
+			t0: 0.08 + lag,
+			t1: 0.5 + lag,
+			fold: 0.95,
 			phase: ph,
-			frost: 0.12,
-			flex: 1,
-		});
-
-		// 外圈花瓣：插在两根主臂之间，靠后，更大更平
-		pieces.push({
-			geo: place(
-				loft(backL, [
-					{ s: 0, w: backW * 0.25, t: R * 0.026 },
-					{ s: 0.3, w: backW * 0.88, t: R * 0.03 },
-					{ s: 0.65, w: backW, t: R * 0.026 },
-					{ s: 0.9, w: backW * 0.66, t: R * 0.02 },
-					{ s: 1, w: backW * 0.3, t: R * 0.016 },
-				], { ridge: 0.35, cup: 0.14, curl: -0.04 }),
-				V(),
-				mid,
-				{ z: -R * 0.05 },
-			),
-			root: V(0, 0, -R * 0.05),
-			dir: midDir,
-			t0: 0.12 + lag,
-			t1: 0.55 + lag,
-			fold: 0.85,
-			phase: ph + 0.5,
-			frost: 0.3,
+			frost: 0.1,
 			flex: 0.8,
 		});
 
-		// 主臂：厚实的菱形截面晶体，根部厚、尖端细
+		// 外圈：插在两根主臂之间、靠后的六角晶片，更磨砂
+		pieces.push({
+			geo: place(loft(backL, hexPlate(backW, R * 0.022), { ridge: 0.35, cup: 0.06, curl: -0.03 }), V(), mid, { z: -R * 0.04 }),
+			root: V(0, 0, -R * 0.04),
+			dir: midDir,
+			t0: 0.14 + lag,
+			t1: 0.6 + lag,
+			fold: 0.7,
+			phase: ph + 0.5,
+			frost: 0.32,
+			flex: 0.6,
+		});
+
+		// 主臂：根部厚、向外慢慢收细，末端是钝的六角收口 + 一颗小晶体
 		const armL = R * r(0.97, 1.03) - coreR * 0.4;
 		const armRoot = dir.clone().multiplyScalar(coreR * 0.4);
 		const a0 = 0.1 + lag;
-		const a1 = 0.62 + lag;
+		const a1 = 0.72 + lag;
 		pieces.push({
 			geo: place(
 				loft(armL, [
-					{ s: 0, w: armW * 0.9, t: armT * 1.1 },
-					{ s: 0.18, w: armW, t: armT },
-					{ s: 0.55, w: armW * 0.78, t: armT * 0.8 },
-					{ s: 0.86, w: armW * 0.5, t: armT * 0.55 },
-					{ s: 1, w: 0, t: 0 },
-				], { ridge: 0.9, curl: 0.05 }),
+					{ s: 0, w: armW * 0.85, t: armT * 1.05 },
+					{ s: 0.16, w: armW, t: armT },
+					{ s: 0.52, w: armW * 0.8, t: armT * 0.82 },
+					{ s: 0.84, w: armW * 0.6, t: armT * 0.62 },
+					{ s: 0.95, w: armW * 0.48, t: armT * 0.5 },
+					{ s: 1, w: armW * 0.2, t: armT * 0.28 },
+				], { ridge: 0.8, curl: 0.04 }),
 				armRoot,
 				ang,
 			),
@@ -287,102 +300,89 @@ export function buildSnowflake(seed: number, R = 1.55) {
 			t1: a1,
 			fold: 0.35,
 			phase: ph,
-			frost: 0.05,
+			frost: 0.04,
 			flex: 0.25,
 		});
 
 		// 主臂背后的扇形薄片：让主臂有前后两层
 		if (sectorPlate) {
-			const sp = dir.clone().multiplyScalar(coreR * 0.5 + armL * 0.18);
+			const sp = dir.clone().multiplyScalar(coreR * 0.5 + armL * 0.2);
 			pieces.push({
 				geo: place(
-					loft(armL * 0.5, [
-						{ s: 0, w: armW * 1.2, t: R * 0.014 },
-						{ s: 0.35, w: armW * 2.3, t: R * 0.018 },
-						{ s: 0.75, w: armW * 1.9, t: R * 0.014 },
-						{ s: 1, w: armW * 0.3, t: R * 0.008 },
-					], { ridge: 0.2, cup: 0.1 }),
+					loft(armL * 0.45, [
+						{ s: 0, w: armW * 1.2, t: R * 0.012 },
+						{ s: 0.35, w: armW * 2.1, t: R * 0.016 },
+						{ s: 0.78, w: armW * 1.8, t: R * 0.012 },
+						{ s: 1, w: armW * 0.7, t: R * 0.008 },
+					], { ridge: 0.2, cup: 0.08 }),
 					sp,
 					ang,
-					{ z: -R * 0.03 },
+					{ z: -R * 0.026 },
 				),
-				root: sp.clone().setZ(-R * 0.03),
+				root: sp.clone().setZ(-R * 0.026),
 				dir,
-				t0: a0 + 0.12,
-				t1: a0 + 0.42,
-				fold: 0.6,
+				t0: a0 + 0.14,
+				t1: a0 + 0.5,
+				fold: 0.55,
 				phase: ph + 1.2,
-				frost: 0.45,
+				frost: 0.42,
 				flex: 0.4,
 			});
 		}
 
-		// 侧枝：主臂尖端长过之后，两侧成对长出，交替前后错开、各自绕轴微转
+		// 侧枝：从主臂上连续地长出来（主臂的生长前沿经过时才开始），是有锥度的六角晶片而不是尖刺
 		for (const sd of sides) {
 			const base = dir.clone().multiplyScalar(coreR * 0.4 + armL * sd.pos);
-			const passT = a0 + (a1 - a0) * Math.pow(sd.pos, 1.1);
+			const passT = a0 + (a1 - a0) * Math.pow(sd.pos, 1.1) - 0.02;
 			for (const s of [-1, 1]) {
 				const sa = ang + s * (Math.PI / 3);
 				const sdir = V(Math.cos(sa), Math.sin(sa), 0);
-				const st0 = passT + r(0.0, 0.05);
-				const st1 = st0 + 0.2 + (sd.len / R) * 0.35;
+				const st0 = passT + r(0.0, 0.04);
+				const st1 = st0 + 0.26 + (sd.len / R) * 0.35;
 				const len = sd.len * r(0.92, 1.08);
 				pieces.push({
-					geo: place(
-						loft(len, [
-							{ s: 0, w: sd.w * 0.8, t: armT * 0.7 },
-							{ s: 0.3, w: sd.w, t: armT * 0.62 },
-							{ s: 0.8, w: sd.w * 0.55, t: armT * 0.4 },
-							{ s: 1, w: 0, t: 0 },
-						], { ridge: 0.85, cup: 0.05, curl: 0.06 }),
-						base,
-						sa,
-						{ z: sd.z, roll: s * sd.roll },
-					),
+					geo: place(loft(len, hexPlate(sd.w, armT * 0.62), { ridge: 0.7, cup: 0.05, curl: 0.05 }), base, sa, { z: sd.z, roll: s * sd.roll }),
 					root: base.clone().setZ(sd.z),
 					dir: sdir,
 					t0: st0,
 					t1: st1,
-					fold: 0.9,
+					fold: 0.75,
 					phase: ph + sd.pos * 3 + (s > 0 ? 0 : 1.6),
-					frost: 0.15,
+					frost: 0.12,
 					flex: 0.7,
 				});
 			}
 		}
 
-		// 尖端的小晶体
-		if (tipGem) {
-			const tb = dir.clone().multiplyScalar(coreR * 0.4 + armL * 0.93);
-			pieces.push({ geo: place(gem(R * 0.055, R * 0.05), tb, ang), root: tb, dir, t0: a1 - 0.04, t1: a1 + 0.16, fold: 0, phase: ph, frost: 0.4, flex: 0 });
-		}
+		// 尖端的小六角晶体：主臂的钝头收口
+		const tb = dir.clone().multiplyScalar(coreR * 0.4 + armL * 0.97);
+		pieces.push({ geo: place(gem(R * 0.05, R * 0.045), tb, ang), root: tb, dir, t0: a1 - 0.06, t1: a1 + 0.18, fold: 0, phase: ph, frost: 0.3, flex: 0 });
 
-		// 斜着长出平面的小冰针：不同深度的细节
-		for (let j = 0; j < 2; j++) {
-			const at = r(0.28, 0.7);
+		// 一颗斜着长出平面的小晶体：不同深度的细节（短、钝）
+		{
+			const at = r(0.3, 0.62);
 			const base = dir.clone().multiplyScalar(coreR * 0.4 + armL * at);
-			const side = j ? 1 : -1;
-			const na = ang + side * r(0.35, 0.7);
-			const nl = R * r(0.08, 0.13);
+			const na = ang + (rnd() < 0.5 ? 1 : -1) * r(0.4, 0.7);
+			const nl = R * r(0.06, 0.085);
 			pieces.push({
 				geo: place(
 					loft(nl, [
-						{ s: 0, w: R * 0.022, t: R * 0.02 },
-						{ s: 0.4, w: R * 0.026, t: R * 0.022 },
-						{ s: 1, w: 0, t: 0 },
-					], { ridge: 1 }),
+						{ s: 0, w: R * 0.024, t: R * 0.02 },
+						{ s: 0.5, w: R * 0.028, t: R * 0.022 },
+						{ s: 1, w: R * 0.012, t: R * 0.01 },
+					], { ridge: 0.8 }),
 					base,
 					na,
-					{ pitch: r(0.5, 0.9) * (rnd() < 0.7 ? 1 : -1) },
+					{ pitch: r(0.45, 0.8) },
 				),
 				root: base,
 				dir: V(Math.cos(na), Math.sin(na), 0),
-				t0: a0 + (a1 - a0) * at + 0.08,
-				t1: a0 + (a1 - a0) * at + 0.3,
+				t0: a0 + (a1 - a0) * at + 0.06,
+				t1: a0 + (a1 - a0) * at + 0.32,
 				fold: 0.5,
-				phase: ph + j * 2.1,
-				frost: 0.1,
-				flex: 1.2,
+				phase: ph + 2.1,
+				frost: 0.08,
+				flex: 1,
 			});
 		}
 	}
