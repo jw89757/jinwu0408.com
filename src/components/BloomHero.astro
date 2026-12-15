@@ -4,6 +4,13 @@
 // 之前的 Three.js 版本代码还在 src/scripts/bloom/（/lab/ 页面可以看），首页不再加载它。
 ---
 
+<script is:inline>
+	// 支持 WebGL2、也没开"减弱动态效果"时，先把静态图藏起来，等动画版接手（开场是花从暗处展开）
+	try {
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('living');
+	} catch (e) {}
+</script>
+
 <section class="hero">
 	<div class="art" aria-hidden="true">
 		<picture>
@@ -14,6 +21,7 @@
 			<source media="(max-width: 899px)" srcset="/hero/frozen-bloom-mobile-glow.webp" />
 			<img class="glow" src="/hero/frozen-bloom-glow.webp" alt="" />
 		</picture>
+		<canvas id="living"></canvas>
 		<span class="petal p1"></span><span class="petal p2"></span><span class="petal p3"></span><span class="petal p4"></span><span class="petal p5"></span>
 	</div>
 	<div class="hero-text">
@@ -56,6 +64,19 @@
 		transform-origin: 64% 46%;
 		translate: var(--px, 0) var(--py, 0);
 		transition: translate 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.art canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		display: none;
+	}
+	:global(html.living) .art canvas {
+		display: block;
+	}
+	:global(html.living) .art img {
+		visibility: hidden;
 	}
 	.art .base {
 		animation: breathe 16s ease-in-out infinite;
@@ -194,7 +215,8 @@
 			align-items: flex-end;
 			padding-bottom: 6.5rem;
 		}
-		.art img {
+		.art img,
+		.art canvas {
 			height: 64%;
 			object-position: 50% 45%;
 			-webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
@@ -212,7 +234,30 @@
 	const art = document.querySelector('.hero .art') as HTMLElement | null;
 	const fine = window.matchMedia('(pointer: fine)').matches;
 	const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	if (art && fine && !calm) {
+	const living = document.documentElement.classList.contains('living');
+	if (living) {
+		const canvas = document.getElementById('living') as HTMLCanvasElement;
+		const narrow = () => window.innerWidth < 900;
+		const big = window.innerWidth * (window.devicePixelRatio || 1) > 1900;
+		const t = new URLSearchParams(location.search).get('lv_t');
+		import('../scripts/bloom/living')
+			.then(({ startLiving }) =>
+				startLiving({
+					canvas,
+					image: big ? '/hero/frozen-bloom-2x.webp' : '/hero/frozen-bloom.webp',
+					layers: '/hero/frozen-bloom-layers.webp',
+					// 和静态图的 object-position 一致；窄屏上让花居中
+					position: () => (narrow() ? { x: 0.5, y: 0.5, width: 0.8 } : { x: 0.72, y: 0.5 }),
+					freezeAt: t ? Number(t) : null,
+					onReady: () => (document.body.dataset.ready = '1'),
+				}),
+			)
+			.catch((e) => {
+				console.warn('living hero failed, showing the still image', e);
+				document.documentElement.classList.remove('living');
+			});
+	}
+	if (art && fine && !calm && !living) {
 		window.addEventListener(
 			'mousemove',
 			(e) => {
