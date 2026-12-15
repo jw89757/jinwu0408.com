@@ -58,6 +58,6 @@ body.home header .name { font-weight: 400; font-size: 1.15rem; letter-spacing: 0
 body.home header nav { gap: clamp(1.2rem, 3vw, 3rem); }
 body.home header nav a { color: #cfc8db; font-weight: 300; letter-spacing: 0.06em; }
 body.home main { max-width: none; padding: 0; }
-body.home footer { max-width: 920px; margin-left: auto; margin-right: auto; padding-left: clamp(1.25rem, 5vw, 3rem); padding-right: clamp(1.25rem, 5vw, 3rem); }
+body.home footer { max-width: 1080px; margin-left: auto; margin-right: auto; padding-left: clamp(1.25rem, 5vw, 3rem); padding-right: clamp(1.25rem, 5vw, 3rem); }
 body.home footer { padding-bottom: 3rem; }
 .glass { background: rgba(20, 15, 32, 0.55); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem 1.5rem 1.5rem; margin-top: 2rem; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }

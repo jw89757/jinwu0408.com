@@ -6,6 +6,7 @@ role: '个人探索'
 stack: ['Python', 'LLM', 'Multi-agent', 'Cursor', 'Codex', 'Claude Code']
 featured: false
 order: 30
+art: 'agents'
 ---
 
 作为一个做机器学习的人，我对"模型能真正替人把事做完"这件事特别好奇。

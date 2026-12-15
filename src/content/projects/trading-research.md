@@ -6,6 +6,7 @@ role: '个人项目'
 stack: ['Python', 'LLM', 'Multi-agent', 'TradingView', 'Interactive Brokers API']
 featured: true
 order: 15
+art: 'chart'
 ---
 
 交易里最费时间的是研究，而研究恰好是 AI 能帮上忙的地方。

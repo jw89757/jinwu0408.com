@@ -6,6 +6,7 @@ role: '个人项目'
 stack: ['macOS', 'Docker', 'Ollama', 'Nextcloud', 'pm2']
 featured: true
 order: 20
+art: 'server'
 ---
 
 一台安静、省电、一直开着的机器，用来折腾那些不想放到云上的东西。

@@ -1,37 +1,47 @@
 ---
 import BloomHero from '../components/BloomHero.astro';
+import ProjectArt from '../components/ProjectArt.astro';
 import Base from '../layouts/Base.astro';
 import { EXPERIENCE } from '../consts';
 import { formatDate, getPosts, getProjects } from '../lib';
 
 const all = await getPosts();
-const trading = all.filter((p) => p.data.tags.includes('交易')).slice(0, 4);
+const trading = all.filter((p) => p.data.tags.includes('交易')).slice(0, 3);
 const writing = all.filter((p) => !p.data.tags.includes('交易')).slice(0, 4);
-const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 4);
+const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3);
 ---
 
 <Base bodyClass="home">
 	<BloomHero />
 
-	<div class="sections">
-		<section id="intro">
-			<h2>关于</h2>
-			<div>
-				<p>
-					我是 Jin，一名机器学习工程师。工作上，我做的是让模型在真实的数据和用户面前稳定地跑起来；
-					工作之外，我长期在做美股交易，也喜欢用代码和 AI 搭自己的研究工具。
+	<div class="page">
+		<div class="glow g1" aria-hidden="true"></div>
+		<div class="glow g2" aria-hidden="true"></div>
+		<div class="glow g3" aria-hidden="true"></div>
+
+		<section id="intro" class="reveal about">
+			<div class="head"><span class="en">About</span><span class="zh">关于</span></div>
+			<div class="lead">
+				<p class="big">
+					机器学习工程师。让模型在真实的数据和用户面前稳定地跑起来，是我的日常工作。
 				</p>
 				<p>
+					工作之外，我长期在做美股交易，喜欢用代码和 AI 搭自己的研究工具。
 					这里记录我的工作和项目，也分享交易的思路和复盘。
-					<a href="/about/">更多关于我 →</a>
 				</p>
+				<ul class="focus">
+					<li><span>01</span>机器学习工程</li>
+					<li><span>02</span>美股交易与复盘</li>
+					<li><span>03</span>AI Agent 与工具</li>
+				</ul>
+				<a class="link" href="/about/">更多关于我 <span aria-hidden="true">→</span></a>
 			</div>
 		</section>
 
 		{EXPERIENCE.length > 0 && (
-			<section>
-				<h2>经历</h2>
-				<ol class="rows">
+			<section class="reveal">
+				<div class="head"><span class="en">Experience</span><span class="zh">经历</span></div>
+				<ol class="timeline">
 					{EXPERIENCE.map((e) => (
 						<li>
 							<span class="when">{e.period}</span>
@@ -46,166 +56,393 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 4
 			</section>
 		)}
 
-		<section>
-			<h2>项目</h2>
-			<div>
-				<ol class="rows">
-					{featured.map((p) => (
-						<li>
-							<span class="when">{p.data.year}</span>
-							<div>
-								<h3>{p.data.link ? <a href={p.data.link}>{p.data.title}</a> : p.data.title}</h3>
-								<p>{p.data.summary}</p>
-								<p class="chips">{p.data.stack.map((t) => <span>{t}</span>)}</p>
-							</div>
-						</li>
-					))}
-				</ol>
-				<p class="more"><a href="/projects/">全部项目 →</a></p>
+		<section class="reveal">
+			<div class="head"><span class="en">Projects</span><span class="zh">项目</span></div>
+			<div class="cards">
+				{featured.map((p) => (
+					<a class="card" href={p.data.link ?? '/projects/'}>
+						<div class="cover">
+							{p.data.cover ? <img src={p.data.cover} alt="" loading="lazy" /> : <ProjectArt kind={p.data.art ?? 'agents'} />}
+						</div>
+						<div class="body">
+							<span class="year">{p.data.year}</span>
+							<h3>{p.data.title}</h3>
+							<p>{p.data.summary}</p>
+							<p class="chips">{p.data.stack.slice(0, 4).map((t) => <span>{t}</span>)}</p>
+						</div>
+					</a>
+				))}
+			</div>
+			<a class="link" href="/projects/">全部项目 <span aria-hidden="true">→</span></a>
+		</section>
+
+		<section class="reveal">
+			<div class="head"><span class="en">Trading</span><span class="zh">交易</span></div>
+			<div class="trade">
+				<div class="trade-art"><ProjectArt kind="chart" /></div>
+				<div class="trade-body">
+					<h3>交易笔记</h3>
+					<p>美股交易的思路、每笔交易的复盘，以及我用代码和 AI 搭的研究工具。写下来，是为了逼自己想清楚为什么买、为什么卖、错在哪里。</p>
+					{trading.length > 0 ? (
+						<ul class="posts">
+							{trading.map((p) => (
+								<li><time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>
+							))}
+						</ul>
+					) : (
+						<p class="soon">第一篇交易笔记正在写，敬请期待。</p>
+					)}
+					<a class="btn" href="/trading/">进入交易栏目 <span aria-hidden="true">→</span></a>
+					<p class="note">个人记录，不构成投资建议。</p>
+				</div>
 			</div>
 		</section>
 
-		<section>
-			<h2>交易</h2>
-			<div>
-				<p>美股交易的思路、复盘，以及我用代码和 AI 搭的研究工具。</p>
-				{trading.length > 0 ? (
-					<ul class="posts">
-						{trading.map((p) => (
-							<li><time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>
-						))}
-					</ul>
-				) : (
-					<p class="muted">第一篇交易笔记正在写。</p>
-				)}
-				<p class="muted small">个人记录，不构成投资建议。</p>
-				<p class="more"><a href="/trading/">进入交易栏目 →</a></p>
-			</div>
-		</section>
-
-		<section>
-			<h2>文章</h2>
-			<div>
-				<ul class="posts">
-					{writing.map((p) => (
-						<li><time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>
-					))}
-				</ul>
-				<p class="more"><a href="/blog/">全部文章 →</a></p>
-			</div>
+		<section class="reveal">
+			<div class="head"><span class="en">Writing</span><span class="zh">文章</span></div>
+			<ul class="posts big-list">
+				{writing.map((p) => (
+					<li>
+						<a href={`/blog/${p.id}/`}>
+							<time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time>
+							<span class="t">{p.data.title}</span>
+							<span class="d">{p.data.description}</span>
+							<span class="arrow" aria-hidden="true">→</span>
+						</a>
+					</li>
+				))}
+			</ul>
+			<a class="link" href="/blog/">全部文章 <span aria-hidden="true">→</span></a>
 		</section>
 	</div>
 </Base>
 
+<script>
+	// 往下滚动时，各段内容轻轻淡入
+	const els = document.querySelectorAll<HTMLElement>('.reveal');
+	if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		document.documentElement.classList.add('js-reveal');
+		const io = new IntersectionObserver(
+			(entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))),
+			{ rootMargin: '0px 0px -10% 0px' },
+		);
+		els.forEach((el) => io.observe(el));
+	}
+</script>
+
 <style>
-	.sections {
-		max-width: 920px;
+	.page {
+		position: relative;
+		max-width: 1080px;
 		margin: 0 auto;
-		padding: 2rem clamp(1.25rem, 5vw, 3rem) 1rem;
+		padding: 3rem clamp(1.25rem, 5vw, 3rem) 1rem;
 	}
+	/* 延续首屏的梅子色/午夜蓝光晕 */
+	.glow {
+		position: absolute;
+		z-index: -1;
+		border-radius: 50%;
+		filter: blur(80px);
+		pointer-events: none;
+	}
+	.g1 { width: 520px; height: 420px; left: -180px; top: 5%; background: rgba(90, 48, 110, 0.32); }
+	.g2 { width: 600px; height: 480px; right: -220px; top: 38%; background: rgba(30, 44, 110, 0.3); }
+	.g3 { width: 520px; height: 420px; left: -120px; bottom: 4%; background: rgba(110, 56, 104, 0.24); }
+
 	section {
-		display: grid;
-		grid-template-columns: 9rem 1fr;
-		gap: 2rem;
-		padding: 3.2rem 0;
-		border-top: 1px solid var(--line);
+		padding: 4.5rem 0;
 	}
-	section:first-child {
-		border-top: none;
-	}
-	h2 {
-		margin: 0.35rem 0 0;
+	.head {
+		display: flex;
+		align-items: baseline;
+		gap: 1rem;
+		margin-bottom: 2.2rem;
 		font-family: 'Raleway Variable', system-ui, sans-serif;
-		font-size: 0.85rem;
-		font-weight: 500;
-		letter-spacing: 0.2em;
-		color: #b9b0cc;
 	}
-	section > div > p:first-child {
-		margin-top: 0;
+	.head .en {
+		font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+		font-weight: 200;
+		letter-spacing: 0.02em;
+		color: #ece6f3;
+		line-height: 1;
 	}
-	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.rows li {
-		display: grid;
-		grid-template-columns: 7.5rem 1fr;
-		gap: 1.25rem;
-		padding: 0 0 2rem;
-	}
-	.when {
-		padding-top: 0.15rem;
-		font-size: 0.85rem;
+	.head .zh {
+		font-size: 0.9rem;
+		letter-spacing: 0.3em;
 		color: var(--muted);
-		font-variant-numeric: tabular-nums;
 	}
-	h3 {
-		margin: 0;
-		font-size: 1.05rem;
-		font-weight: 600;
+	.head::after {
+		content: '';
+		flex: 1;
+		height: 1px;
+		margin-left: 0.5rem;
+		background: linear-gradient(90deg, rgba(220, 205, 255, 0.35), transparent);
 	}
-	h3 a {
-		color: var(--text);
+
+	/* 关于 */
+	.lead {
+		max-width: 46rem;
 	}
-	h3 a:hover {
+	.big {
+		margin: 0 0 1.2rem;
+		font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+		line-height: 1.6;
+		color: #f0ebf7;
+	}
+	.lead p {
+		color: #c9c3d6;
+	}
+	.focus {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.8rem;
+		list-style: none;
+		padding: 0;
+		margin: 2rem 0;
+	}
+	.focus li {
+		padding: 0.7rem 1.2rem;
+		border: 1px solid rgba(220, 205, 255, 0.16);
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.03);
+		color: #e4ddf0;
+	}
+	.focus span {
+		margin-right: 0.6rem;
+		font-family: 'Raleway Variable', system-ui, sans-serif;
+		font-size: 0.8rem;
 		color: var(--accent);
 	}
-	.rows p {
-		margin: 0.35rem 0 0;
-		color: #c9c3d6;
+	.link {
+		display: inline-block;
+		margin-top: 1.6rem;
+		font-size: 0.95rem;
+	}
+	.link span {
+		display: inline-block;
+		transition: transform 0.25s ease;
+	}
+	.link:hover {
+		text-decoration: none;
+	}
+	.link:hover span {
+		transform: translateX(4px);
+	}
+
+	/* 项目卡片 */
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1.4rem;
+	}
+	.card {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border-radius: 18px;
+		border: 1px solid rgba(220, 205, 255, 0.12);
+		background: linear-gradient(180deg, rgba(36, 26, 54, 0.55), rgba(16, 12, 26, 0.55));
+		color: var(--text);
+		text-decoration: none;
+		transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+	}
+	.card:hover {
+		transform: translateY(-4px);
+		border-color: rgba(230, 215, 255, 0.35);
+		box-shadow: 0 18px 50px -20px rgba(190, 160, 255, 0.45);
+		text-decoration: none;
+	}
+	.cover {
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+	}
+	.cover img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.6s ease;
+	}
+	.card:hover .cover img {
+		transform: scale(1.05);
+	}
+	.body {
+		padding: 1.2rem 1.3rem 1.4rem;
+	}
+	.year {
+		font-size: 0.8rem;
+		color: var(--muted);
+	}
+	h3 {
+		margin: 0.25rem 0 0.5rem;
+		font-size: 1.1rem;
+		font-weight: 600;
+		color: #f0ebf7;
+	}
+	.body p {
+		margin: 0;
+		font-size: 0.93rem;
+		line-height: 1.7;
+		color: #bdb6cc;
 	}
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.4rem;
-		margin-top: 0.7rem !important;
+		margin-top: 0.9rem !important;
 	}
 	.chips span {
-		font-size: 0.75rem;
-		padding: 0.1rem 0.6rem;
+		font-size: 0.72rem;
+		padding: 0.12rem 0.6rem;
 		border-radius: 999px;
 		background: rgba(196, 181, 255, 0.1);
 		color: var(--accent);
 	}
+
+	/* 交易 */
+	.trade {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		overflow: hidden;
+		border-radius: 22px;
+		border: 1px solid rgba(220, 205, 255, 0.14);
+		background: linear-gradient(135deg, rgba(40, 26, 58, 0.6), rgba(12, 14, 34, 0.6));
+	}
+	.trade-art {
+		min-height: 300px;
+	}
+	.trade-body {
+		padding: 2.2rem 2.4rem;
+	}
+	.trade-body h3 {
+		font-size: 1.5rem;
+		font-weight: 400;
+		margin-top: 0;
+	}
+	.trade-body p {
+		color: #c9c3d6;
+	}
+	.soon {
+		margin: 1.2rem 0;
+		padding: 0.8rem 1rem;
+		border-left: 2px solid var(--accent);
+		background: rgba(196, 181, 255, 0.06);
+		color: #ddd5ec !important;
+	}
+	.btn {
+		display: inline-flex;
+		gap: 0.7rem;
+		margin-top: 0.6rem;
+		padding: 0.65rem 1.4rem;
+		border-radius: 999px;
+		background: linear-gradient(90deg, rgba(120, 104, 140, 0.75), rgba(92, 80, 116, 0.6));
+		border: 1px solid rgba(230, 220, 245, 0.18);
+		color: #f0ebf7;
+	}
+	.btn:hover {
+		text-decoration: none;
+		background: linear-gradient(90deg, rgba(140, 122, 162, 0.85), rgba(110, 96, 136, 0.7));
+	}
+	.note {
+		margin: 1rem 0 0;
+		font-size: 0.8rem;
+		color: var(--muted) !important;
+	}
+
+	/* 文章 */
 	.posts {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 	}
 	.posts li {
-		display: grid;
-		grid-template-columns: 7.5rem 1fr;
-		gap: 1.25rem;
-		padding: 0.55rem 0;
 		border-bottom: 1px solid var(--line);
 	}
+	.trade .posts li {
+		display: flex;
+		gap: 1rem;
+		padding: 0.5rem 0;
+	}
 	.posts time {
+		flex-shrink: 0;
 		font-size: 0.85rem;
 		color: var(--muted);
-		padding-top: 0.1rem;
 	}
-	.posts a {
+	.big-list a {
+		display: grid;
+		grid-template-columns: 9rem 1fr auto;
+		grid-template-areas: 'time title arrow' 'time desc arrow';
+		gap: 0.2rem 1.5rem;
+		padding: 1.4rem 0.6rem;
 		color: var(--text);
+		text-decoration: none;
+		border-radius: 12px;
+		transition: background 0.3s ease;
 	}
-	.posts a:hover {
+	.big-list a:hover {
+		background: rgba(196, 181, 255, 0.05);
+	}
+	.big-list time { grid-area: time; padding-top: 0.25rem; }
+	.big-list .t { grid-area: title; font-size: 1.15rem; color: #f0ebf7; }
+	.big-list .d { grid-area: desc; font-size: 0.92rem; color: #a9a2ba; }
+	.big-list .arrow {
+		grid-area: arrow;
+		align-self: center;
 		color: var(--accent);
+		transition: transform 0.25s ease;
 	}
-	.more {
-		margin: 1.2rem 0 0;
-		font-size: 0.9rem;
+	.big-list a:hover .arrow {
+		transform: translateX(5px);
+	}
+
+	/* 经历 */
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 1.2rem;
+		border-left: 1px solid rgba(220, 205, 255, 0.2);
+	}
+	.timeline li {
+		position: relative;
+		display: grid;
+		grid-template-columns: 9rem 1fr;
+		gap: 1.5rem;
+		padding: 0 0 2.2rem;
+	}
+	.timeline li::before {
+		content: '';
+		position: absolute;
+		left: calc(-1.2rem - 4px);
+		top: 0.45rem;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: #e8dcff;
+		box-shadow: 0 0 12px rgba(220, 200, 255, 0.9);
+	}
+	.when { font-size: 0.85rem; color: var(--muted); padding-top: 0.2rem; }
+	.timeline p { margin: 0.3rem 0 0; color: #c9c3d6; }
+
+	/* 滚动淡入 */
+	:global(html.js-reveal) .reveal {
+		opacity: 0;
+		transform: translateY(24px);
+		transition: opacity 0.9s ease, transform 0.9s ease;
+	}
+	:global(html.js-reveal) .reveal.in {
+		opacity: 1;
+		transform: none;
+	}
+
+	@media (max-width: 900px) {
+		.cards { grid-template-columns: 1fr; }
+		.trade { grid-template-columns: 1fr; }
+		.trade-art { min-height: 180px; }
+		.trade-body { padding: 1.6rem; }
 	}
 	@media (max-width: 700px) {
-		section {
-			grid-template-columns: 1fr;
-			gap: 1rem;
-			padding: 2.4rem 0;
-		}
-		.rows li,
-		.posts li {
-			grid-template-columns: 1fr;
-			gap: 0.2rem;
-		}
+		section { padding: 3rem 0; }
+		.big-list a { grid-template-columns: 1fr auto; grid-template-areas: 'time arrow' 'title arrow' 'desc arrow'; }
+		.timeline li { grid-template-columns: 1fr; gap: 0.2rem; }
 	}
 </style>
