@@ -2,7 +2,7 @@
 
 export const SITE = {
 	title: 'Jin Wu',
-	description: 'Jin Wu 的个人主页：机器学习工程师，在这里记录做过的项目、折腾过的东西和最近在想的事。',
+	description: 'Jin Wu 的个人主页：机器学习工程师。记录工作和项目，也分享股票交易的思路和复盘。',
 	lang: 'zh-CN',
 };
 
@@ -10,6 +10,7 @@ export const NAV = [
 	{ href: '/', label: '首页' },
 	{ href: '/about/', label: '关于' },
 	{ href: '/projects/', label: '项目' },
+	{ href: '/trading/', label: '交易' },
 	{ href: '/blog/', label: '博客' },
 ];
 

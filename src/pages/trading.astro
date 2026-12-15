@@ -1,0 +1,23 @@
+---
+import PostList from '../components/PostList.astro';
+import Base from '../layouts/Base.astro';
+import { getPosts } from '../lib';
+
+// 带「交易」标签的文章会自动出现在这里
+const posts = (await getPosts()).filter((p) => p.data.tags.includes('交易'));
+---
+
+<Base title="交易" description="Jin Wu 的股票交易笔记：思路、复盘和工具">
+	<h1>交易</h1>
+	<p>
+		除了工作，我也长期在做美股交易。这里记录我的交易思路、复盘，以及我用代码和 AI 搭的研究工具。
+		写下来主要是为了逼自己想清楚：为什么买、为什么卖、错在哪里。
+	</p>
+	<p class="muted small">
+		以下内容只是个人记录和分享，不构成任何投资建议。市场有风险，每个人的情况都不一样，请自己判断。
+	</p>
+
+	<h2>笔记</h2>
+	<PostList posts={posts} />
+	{posts.length === 0 && <p class="muted small">第一篇正在写。可以先用 <a href="/rss.xml">RSS</a> 订阅。</p>}
+</Base>
