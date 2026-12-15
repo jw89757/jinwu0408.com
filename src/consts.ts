@@ -2,8 +2,8 @@
 
 export const SITE = {
 	title: 'Jin Wu',
-	description: 'Jin Wu 的个人主页：机器学习工程师。记录工作和项目，也分享股票交易的思路和复盘。',
-	lang: 'zh-CN',
+	description: 'Jin Wu, machine learning engineer. Notes on work and projects, plus ideas and reviews from stock trading.',
+	lang: 'en',
 };
 
 // 导航（文字在 src/i18n.ts 里）

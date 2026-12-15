@@ -1,21 +1,23 @@
 ---
 import '../styles/global.css';
 import { LINKS, NAV, SITE } from '../consts';
-import { langOf, localize, UI } from '../i18n';
+import { type Lang, langOf, localize, UI } from '../i18n';
 
 interface Props {
 	title?: string;
 	description?: string;
 	bodyClass?: string;
+	/** 不传就按网址判断（/zh/ 下是中文） */
+	lang?: Lang;
 }
 
 const path = Astro.url.pathname;
-const lang = langOf(path);
+const lang = Astro.props.lang ?? langOf(path);
 const t = UI[lang];
 const { title, description = t.description, bodyClass } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const bare = localize(path, 'zh');
+const bare = localize(path, 'en');
 const isActive = (href: string) => (href === '/' ? bare === '/' : bare.startsWith(href));
 // 切换语言：有对应页面就去对应页面；文章只有中文，英文版回到英文的文章列表
 const TRANSLATED = ['/', '/about/', '/projects/', '/trading/', '/blog/'];
@@ -34,8 +36,9 @@ const links = LINKS.filter((l) => l.href);
 		<link rel="canonical" href={canonical} />
 		{TRANSLATED.includes(bare) && (
 			<>
-				<link rel="alternate" hreflang="zh-CN" href={new URL(bare, Astro.site)} />
-				<link rel="alternate" hreflang="en" href={new URL(localize(bare, 'en'), Astro.site)} />
+				<link rel="alternate" hreflang="en" href={new URL(bare, Astro.site)} />
+				<link rel="alternate" hreflang="zh-CN" href={new URL(localize(bare, 'zh'), Astro.site)} />
+				<link rel="alternate" hreflang="x-default" href={new URL(bare, Astro.site)} />
 			</>
 		)}
 		<link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />

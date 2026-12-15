@@ -1,17 +1,17 @@
-// 中英双语：中文在根路径（/about/），英文在 /en/ 下（/en/about/）。
+// 中英双语：默认英文，在根路径（/about/）；中文在 /zh/ 下（/zh/about/）。
 // 页面上的固定文字都在这里，两种语言一一对应。
 
 export type Lang = 'zh' | 'en';
 
-/** 把站内路径换成对应语言的版本：localize('/about/', 'en') → '/en/about/' */
+/** 把站内路径换成对应语言的版本：localize('/about/', 'zh') → '/zh/about/' */
 export function localize(path: string, lang: Lang) {
-	const bare = path.replace(/^\/en(?=\/|$)/, '') || '/';
-	return lang === 'en' ? (bare === '/' ? '/en/' : `/en${bare}`) : bare;
+	const bare = path.replace(/^\/zh(?=\/|$)/, '') || '/';
+	return lang === 'zh' ? (bare === '/' ? '/zh/' : `/zh${bare}`) : bare;
 }
 
 /** 当前路径是哪种语言 */
 export function langOf(path: string): Lang {
-	return /^\/en(\/|$)/.test(path) ? 'en' : 'zh';
+	return /^\/zh(\/|$)/.test(path) ? 'zh' : 'en';
 }
 
 export const UI = {

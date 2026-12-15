@@ -14,7 +14,7 @@ const { Content } = await render(post);
 const { title, description, pubDate, updatedDate, tags, draft } = post.data;
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} lang="zh">
 	<article>
 		<p class="muted small">
 			<time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
@@ -25,5 +25,5 @@ const { title, description, pubDate, updatedDate, tags, draft } = post.data;
 		<h1>{title}</h1>
 		<Content />
 	</article>
-	<p><a href="/blog/">← 所有文章</a></p>
+	<p><a href="/zh/blog/">← 所有文章</a></p>
 </Base>
