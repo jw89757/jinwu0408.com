@@ -49,7 +49,7 @@ export const EXPERIENCE: (Entry & { en?: Partial<Entry> })[] = [
 		org: 'TikTok 电商推荐',
 		place: '圣何塞',
 		href: 'https://www.tiktok.com',
-		note: '端到端开发用户复购模型，从模型结构、样本构造到多目标融合公式；为新用户和新商品设计冷启动算法；设计基于 Swing 的 i2i 召回；上线 PID 流量调控系统，平衡不同用户和商品的流量，提升商品多样性和用户信任。',
+		note: '端到端开发用户复购模型，从模型结构、样本构造到融合公式；为新用户和新商品设计冷启动算法；设计基于 Swing 的 i2i 召回；上线 PID 流量调控系统，平衡不同用户和商品的流量，提升商品多样性和用户信任。',
 		tags: ['推荐系统', '复购', '冷启动', 'i2i 召回'],
 		en: {
 			org: 'TikTok E-commerce Recommendation',
