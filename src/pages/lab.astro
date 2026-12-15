@@ -1,0 +1,22 @@
+---
+// 只用于设计评审的静态渲染页（不链接、不进站点地图）。
+---
+
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex" />
+		<title>Frozen Bloom lab</title>
+		<style>
+			html, body { margin: 0; background: #07060c; overflow: hidden; }
+			canvas { display: block; width: 100vw; height: 100vh; }
+		</style>
+	</head>
+	<body>
+		<canvas id="lab"></canvas>
+		<script>
+			import { startLab } from '../scripts/bloom/lab';
+			startLab(document.getElementById('lab') as HTMLCanvasElement);
+		</script>
+	</body>
+</html>
