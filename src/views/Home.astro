@@ -26,10 +26,11 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 <Base bodyClass="home">
 	<BloomHero lang={lang} />
 
+	<div class="page-wrap">
+	<div class="glow g1" aria-hidden="true"></div>
+	<div class="glow g2" aria-hidden="true"></div>
+	<div class="glow g3" aria-hidden="true"></div>
 	<div class="page">
-		<div class="glow g1" aria-hidden="true"></div>
-		<div class="glow g2" aria-hidden="true"></div>
-		<div class="glow g3" aria-hidden="true"></div>
 
 		<section id="intro" class="reveal about">
 			<div class="head"><span class="en">About</span>{lang === "zh" && <span class="zh">关于</span>}</div>
@@ -127,6 +128,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 			<a class="link" href={L('/blog/')}>{t.allPosts} <span aria-hidden="true">→</span></a>
 		</section>
 	</div>
+	</div>
 </Base>
 
 <script>
@@ -144,7 +146,12 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 
 <style>
 	/* 光晕超出页面宽度时不要出现横向滚动条 */
-	:global(body.home) { overflow-x: clip; }
+	/* 光晕放在全宽容器里裁掉，不会撑出横向滚动条 */
+	.page-wrap {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+	}
 	.page {
 		position: relative;
 		max-width: 1080px;
@@ -159,9 +166,9 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		filter: blur(80px);
 		pointer-events: none;
 	}
-	.g1 { width: 520px; height: 420px; left: -180px; top: 5%; background: rgba(90, 48, 110, 0.32); }
-	.g2 { width: 600px; height: 480px; right: -220px; top: 38%; background: rgba(30, 44, 110, 0.3); }
-	.g3 { width: 520px; height: 420px; left: -120px; bottom: 4%; background: rgba(110, 56, 104, 0.24); }
+	.g1 { width: 520px; height: 420px; left: calc(50% - 720px); top: 5%; background: rgba(90, 48, 110, 0.32); }
+	.g2 { width: 600px; height: 480px; right: calc(50% - 760px); top: 38%; background: rgba(30, 44, 110, 0.3); }
+	.g3 { width: 520px; height: 420px; left: calc(50% - 660px); bottom: 4%; background: rgba(110, 56, 104, 0.24); }
 
 	section {
 		padding: 4.5rem 0;
