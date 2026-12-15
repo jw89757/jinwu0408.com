@@ -1,0 +1,183 @@
+---
+// 首页第一屏：左边名字，右边冰莲（Three.js 实时渲染，目前是静态的，动画等造型定下来再做）。
+// 冰莲的代码在 src/scripts/bloom/：sheet.ts 生成一片片薄冰，designs.ts 拼成冰莲，material.ts 是冰的材质，hero.ts 是场景和构图。
+---
+
+<section class="hero">
+	<div class="bloom-bg" aria-hidden="true"></div>
+	<canvas id="bloom" aria-hidden="true"></canvas>
+	<div class="hero-text">
+		<h1>Jin Wu</h1>
+		<p class="role">Machine Learning Engineer</p>
+		<span class="rule" aria-hidden="true"></span>
+		<div class="cta">
+			<a class="btn" href="/projects/">View Work <span aria-hidden="true">→</span></a>
+			<a class="plain" href="/about/">About Me</a>
+		</div>
+	</div>
+	<a class="scroll-mouse" href="#intro" aria-label="往下看"><span></span></a>
+</section>
+
+<style>
+	.hero {
+		position: relative;
+		min-height: 100vh;
+		min-height: 100svh;
+		display: flex;
+		align-items: center;
+		padding: 6rem clamp(1.5rem, 7vw, 7rem) 5rem;
+		overflow: hidden;
+		font-family: 'Raleway Variable', system-ui, sans-serif;
+	}
+	.bloom-bg,
+	#bloom {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: -1;
+	}
+	/* WebGL 出来之前（或不支持时）的底色 */
+	.bloom-bg {
+		background:
+			radial-gradient(60% 55% at 22% 12%, rgba(64, 30, 68, 0.6), transparent 70%),
+			radial-gradient(65% 60% at 85% 88%, rgba(16, 26, 64, 0.55), transparent 70%),
+			#08060d;
+	}
+	#bloom {
+		display: block;
+		opacity: 0;
+		transition: opacity 1.4s ease;
+	}
+	#bloom:global(.ready) {
+		opacity: 1;
+	}
+	/* 第一屏底部渐隐到正文的底色 */
+	.hero::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 18vh;
+		background: linear-gradient(to bottom, transparent, #07060c);
+		z-index: -1;
+		pointer-events: none;
+	}
+	.hero-text {
+		max-width: 30rem;
+	}
+	h1 {
+		margin: 0;
+		font-size: clamp(3rem, 6.4vw, 6rem);
+		font-weight: 200;
+		line-height: 1.05;
+		letter-spacing: 0.01em;
+		color: #ece6f3;
+	}
+	.role {
+		margin: 1.1rem 0 0;
+		font-size: clamp(1.05rem, 1.6vw, 1.45rem);
+		font-weight: 300;
+		letter-spacing: 0.14em;
+		color: #d4cde0;
+	}
+	.rule {
+		display: block;
+		width: 3rem;
+		height: 1px;
+		margin: 2.2rem 0;
+		background: rgba(236, 230, 243, 0.6);
+	}
+	.cta {
+		display: flex;
+		align-items: center;
+		gap: 2.5rem;
+		font-size: 1rem;
+		letter-spacing: 0.04em;
+	}
+	.cta a {
+		color: #ece6f3;
+		text-decoration: none;
+	}
+	.btn {
+		display: inline-flex;
+		gap: 0.9rem;
+		padding: 0.75rem 1.7rem;
+		border-radius: 999px;
+		background: linear-gradient(90deg, rgba(120, 104, 140, 0.75), rgba(92, 80, 116, 0.6));
+		border: 1px solid rgba(230, 220, 245, 0.18);
+		transition: background 0.3s ease;
+	}
+	.btn:hover {
+		background: linear-gradient(90deg, rgba(140, 122, 162, 0.85), rgba(110, 96, 136, 0.7));
+	}
+	.plain:hover {
+		text-decoration: underline;
+		text-underline-offset: 6px;
+	}
+	.scroll-mouse {
+		position: absolute;
+		left: 50%;
+		bottom: 2.2rem;
+		width: 22px;
+		height: 36px;
+		margin-left: -11px;
+		border: 1px solid rgba(236, 230, 243, 0.5);
+		border-radius: 12px;
+	}
+	.scroll-mouse span {
+		position: absolute;
+		left: 50%;
+		top: 9px;
+		width: 3px;
+		height: 3px;
+		margin-left: -1.5px;
+		border-radius: 50%;
+		background: #ece6f3;
+		animation: wheel 2.2s ease-in-out infinite;
+	}
+	@keyframes wheel {
+		60% { transform: translateY(9px); opacity: 0; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.scroll-mouse span { animation: none; }
+	}
+	/* 窄屏：冰莲在上，文字在下 */
+	@media (max-width: 899px) {
+		.hero {
+			align-items: flex-end;
+			padding-bottom: 6.5rem;
+		}
+		.cta { gap: 1.8rem; }
+		.rule { margin: 1.6rem 0; }
+	}
+</style>
+
+<script>
+	import '@fontsource-variable/raleway';
+	const canvas = document.getElementById('bloom') as HTMLCanvasElement;
+	const text = document.querySelector('.hero-text') as HTMLElement;
+	const header = document.querySelector('body > header') as HTMLElement | null;
+	const mobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
+
+	function hasWebGL() {
+		try {
+			const c = document.createElement('canvas');
+			return !!(c.getContext('webgl2') || c.getContext('webgl'));
+		} catch {
+			return false;
+		}
+	}
+
+	if (hasWebGL()) {
+		import('../scripts/bloom/hero').then(({ startBloomHero }) => {
+			try {
+				startBloomHero({ canvas, text, header, mobile, onFirstFrame: () => canvas.classList.add('ready') });
+				document.body.dataset.ready = '1';
+			} catch (e) {
+				console.warn('bloom: WebGL init failed', e);
+			}
+		});
+	}
+</script>

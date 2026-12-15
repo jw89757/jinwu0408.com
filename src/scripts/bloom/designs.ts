@@ -7,7 +7,9 @@ import { PROFILES, placeSheet, sheetGeometry, sheetPoint, type SheetOpts } from 
 //   B 冰晶莲：四层由外到内、越来越立起来的宽阔冰瓣，像一朵从上往下看的冰莲；中心是竖起的薄片簇
 //   C 冰羽星：六条细长的冰羽，每条由一片弯曲的主片和许多斜向的细羽片组成，后面衬着六片淡淡的大薄片
 
-export type DesignId = 'A' | 'B' | 'C';
+//   D 冰莲蕨羽（Jin 选的参考图）：四层尖头莲瓣 + 十二条蕨叶状冰羽（六长六短）+ 中心一颗多面水晶泪滴
+
+export type DesignId = 'A' | 'B' | 'C' | 'D';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const dirAt = (a: number, r: number, z = 0) => V(Math.cos(a) * r, Math.sin(a) * r, z);
@@ -130,6 +132,84 @@ function designC() {
 	return build(parts);
 }
 
+/** 一条蕨叶状冰羽：细细的主轴 + 两侧一对对带锯齿的小羽片，越往尖端越短，羽片斜着指向尖端 */
+function fern(parts: Part[], a: number, o: { L: number; r: number; z: number; pitch: number; pinna: number; pairs: number; frost: number; seed: number }) {
+	const rachis: Part = { opts: { length: o.L, width: 0.07, thickness: 0.03, profile: PROFILES.frond, bend: 0.16, cup: 0.1, nu: 30, nv: 3 }, angle: a, pitch: o.pitch, at: dirAt(a, o.r, o.z), frost: o.frost };
+	parts.push(rachis);
+	let s = o.seed;
+	const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+	for (let i = 0; i < o.pairs; i++) {
+		const u = 0.06 + (0.92 * i) / (o.pairs - 1);
+		// 羽片长度：根部略短，中段最长，往尖端逐渐收
+		const len = o.pinna * Math.pow(1 - u * 0.93, 0.85) * (0.62 + 0.38 * Math.min(1, u / 0.22));
+		for (const side of [-1, 1]) {
+			const at = sheetPoint(rachis.opts, u, rachis).add(V(0, 0, side * 0.004 + (i % 2 ? 0.006 : -0.006)));
+			parts.push({
+				opts: { length: len, width: len * 0.36, thickness: 0.016, profile: PROFILES.leaf, bend: 0.35 + rnd() * 0.2, cup: 0.18, twist: side * (0.25 + rnd() * 0.2), serrate: 0.55, serrateFreq: 4.5, nu: 22, nv: 3 },
+				angle: a + side * (0.82 + (rnd() - 0.5) * 0.12),
+				pitch: o.pitch + 0.03 + rnd() * 0.06,
+				roll: side * 0.15,
+				at,
+				frost: o.frost,
+			});
+		}
+	}
+}
+
+function designD() {
+	const { petals, fronds } = designDParts();
+	return build([...fronds, ...petals]);
+}
+
+/** D 的冰羽和莲瓣分开给：首页上莲瓣要先写深度，挡住它背后的冰羽 */
+export function buildLotus() {
+	const { petals, fronds } = designDParts();
+	return { petals: build(petals), fronds: build(fronds) };
+}
+
+function designDParts() {
+	const parts: Part[] = [];
+	// 冰羽在花瓣后面：六条长的从花瓣之间伸出去，六条短的藏在外层花瓣背后、从瓣尖两侧露出来
+	for (let k = 0; k < 6; k++) {
+		const a = (k * Math.PI) / 3 + Math.PI / 6;
+		fern(parts, a, { L: 1.95, r: 0.55, z: -0.16, pitch: 0.06, pinna: 0.5, pairs: 19, frost: 0.55, seed: 101 + k * 13 });
+		fern(parts, a - Math.PI / 6, { L: 1.3, r: 0.6, z: -0.24, pitch: 0.04, pinna: 0.38, pairs: 13, frost: 0.6, seed: 307 + k * 17 });
+	}
+	// 莲瓣：四层，由外到内越来越立、越来越小，相邻层错开 30°；瓣尖微微向前卷
+	const fronds = parts.splice(0);
+	const tiers = [
+		{ L: 1.55, W: 0.86, pitch: 0.16, bend: 0.5, cup: 0.32, off: 0, z: -0.06, frost: 0.4, r: 0.08 },
+		{ L: 1.28, W: 0.74, pitch: 0.46, bend: 0.55, cup: 0.34, off: Math.PI / 6, z: -0.02, frost: 0.32, r: 0.07 },
+		{ L: 0.96, W: 0.56, pitch: 0.86, bend: 0.6, cup: 0.36, off: 0, z: 0.02, frost: 0.3, r: 0.05 },
+		{ L: 0.7, W: 0.4, pitch: 1.18, bend: 0.65, cup: 0.4, off: Math.PI / 6, z: 0.05, frost: 0.25, r: 0.04 },
+	];
+	tiers.forEach((t, ti) => {
+		for (let k = 0; k < 6; k++) {
+			const a = (k * Math.PI) / 3 + t.off;
+			const j = (k + ti) % 2 ? 1 : -1;
+			parts.push({ opts: { length: t.L, width: t.W, thickness: 0.045, profile: PROFILES.pointed, bend: t.bend, cup: t.cup, twist: 0.07 * j, ruffle: 0.02, nu: 36, nv: 12 }, angle: a, pitch: t.pitch, at: dirAt(a, t.r, t.z), frost: t.frost });
+		}
+	});
+	return { petals: parts, fronds };
+}
+
+/** 中心的水晶泪滴：八个面的车削体，尖头朝前（+Z），用平面着色显出切面 */
+export function buildCrystal() {
+	const pts = [
+		[0, 0], [0.11, 0.04], [0.175, 0.15], [0.18, 0.26], [0.145, 0.4], [0.08, 0.55], [0, 0.72],
+	].map(([r, h]) => new THREE.Vector2(r, h));
+	const g = new THREE.LatheGeometry(pts, 8).toNonIndexed();
+	// 车削轴是 +Y：先放倒到 +Z，再往 +Y 回扶一点，这样微微后仰看过去时泪滴是"立着"的
+	g.rotateX(Math.PI / 2 - 0.6);
+	g.translate(0, 0, 0.04);
+	g.computeVertexNormals();
+	const n = g.getAttribute('position').count;
+	g.setAttribute('aThick', new THREE.Float32BufferAttribute(new Array(n).fill(1), 1));
+	g.setAttribute('aFrost', new THREE.Float32BufferAttribute(new Array(n).fill(0.05), 1));
+	g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(n * 2).fill(0.995), 2));
+	return g;
+}
+
 export function buildDesign(id: DesignId) {
-	return id === 'A' ? designA() : id === 'B' ? designB() : designC();
+	return id === 'A' ? designA() : id === 'B' ? designB() : id === 'C' ? designC() : designD();
 }

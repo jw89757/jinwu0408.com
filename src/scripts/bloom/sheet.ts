@@ -20,6 +20,9 @@ export interface SheetOpts {
 	/** 边缘的轻微起伏 */
 	ruffle?: number;
 	ruffleFreq?: number;
+	/** 锯齿边：齿深（相对宽度）和沿长度的齿数，齿尖朝向尖端，像蕨叶的小裂片 */
+	serrate?: number;
+	serrateFreq?: number;
 	/** 网格密度 */
 	nu?: number;
 	nv?: number;
@@ -32,6 +35,8 @@ export const PROFILES = {
 	hex: [[0, 0.1], [0.12, 0.75], [0.3, 1], [0.7, 1], [0.88, 0.62], [1, 0]] as [number, number][],
 	/** 细长的羽片 */
 	frond: [[0, 0.3], [0.1, 0.9], [0.5, 1], [0.85, 0.6], [1, 0]] as [number, number][],
+	/** 尖头莲瓣：中段最宽，收成一个尖 */
+	pointed: [[0, 0.1], [0.18, 0.6], [0.46, 1], [0.7, 0.84], [0.88, 0.42], [1, 0]] as [number, number][],
 	/** 宽阔的莲瓣 */
 	lotus: [[0, 0.12], [0.2, 0.7], [0.5, 1], [0.78, 0.88], [0.94, 0.45], [1, 0]] as [number, number][],
 };
@@ -59,6 +64,8 @@ export function sheetGeometry({
 	twist = 0,
 	ruffle = 0,
 	ruffleFreq = 5,
+	serrate = 0,
+	serrateFreq = 6,
 	nu = 34,
 	nv = 12,
 }: SheetOpts) {
@@ -87,7 +94,11 @@ export function sheetGeometry({
 		const base = pos.length / 3;
 		for (let i = 0; i <= nu; i++) {
 			const u = i / nu;
-			const hw = (W / 2) * sampleProfile(profile, u);
+			let hw = (W / 2) * sampleProfile(profile, u);
+			if (serrate > 0) {
+				const f = (u * serrateFreq) % 1; // 锯齿：每个齿从根部的凹口长到尖端的齿尖
+				hw *= 1 - serrate * (1 - f) * Math.min(1, u * 4);
+			}
 			const tw = twist * u;
 			const nx = -Math.sin(ca[i]);
 			const nz = Math.cos(ca[i]);

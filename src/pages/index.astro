@@ -1,5 +1,5 @@
 ---
-import SnowflakeHero from '../components/SnowflakeHero.astro';
+import BloomHero from '../components/BloomHero.astro';
 import PostList from '../components/PostList.astro';
 import ProjectList from '../components/ProjectList.astro';
 import Base from '../layouts/Base.astro';
@@ -10,17 +10,9 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 ---
 
 <Base bodyClass="home">
-	<SnowflakeHero />
+	<BloomHero />
 
-	<section class="hero">
-		<h1>Jin Wu</h1>
-		<p>
-			<span class="todo">【待填】</span> 一句话：我是谁、在做什么。
-		</p>
-		<p class="scroll-hint">↓</p>
-	</section>
-
-	<section class="glass">
+	<section class="glass" id="intro">
 		<h2>你好</h2>
 		<p>
 			<span class="todo">【待填】</span>

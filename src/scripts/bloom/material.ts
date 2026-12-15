@@ -69,10 +69,19 @@ function veinTexture(size = 1024) {
 	return tex;
 }
 
-export function createBloomMaterial() {
-	const uniforms = { tVein: { value: veinTexture() }, uTime: { value: 0 } };
+/** look：'ice' = 之前三个方案的银蓝冰；'pearl' = 参考图里的珍珠淡紫白，边缘带一点粉白的柔光 */
+export function createBloomMaterial({ look = 'ice' as 'ice' | 'pearl' } = {}) {
+	const pearl = look === 'pearl';
+	const uniforms = {
+		tVein: { value: veinTexture() },
+		uTime: { value: 0 },
+		uRim: { value: pearl ? new THREE.Color('#ffd9ef') : new THREE.Color('#c8d4ff') },
+		uRimK: { value: pearl ? 0.55 : 0 },
+		uAlphaK: { value: pearl ? 1.35 : 1 },
+		uAlphaBase: { value: pearl ? 0.32 : 0 },
+	};
 	const mat = new THREE.MeshPhysicalMaterial({
-		color: new THREE.Color('#d4e0f8'),
+		color: new THREE.Color(pearl ? '#ddd2f0' : '#d4e0f8'),
 		metalness: 0,
 		roughness: 0.18,
 		transparent: true,
@@ -81,11 +90,11 @@ export function createBloomMaterial() {
 		side: THREE.FrontSide, // 每片冰本身是封闭的薄壳：正反两面各算一层
 		specularIntensity: 1,
 		envMapIntensity: 1.2,
-		iridescence: 0.35,
+		iridescence: pearl ? 0.55 : 0.35,
 		iridescenceIOR: 1.3,
 		iridescenceThicknessRange: [260, 520],
-		sheen: 0.35,
-		sheenColor: new THREE.Color('#bfcfff'),
+		sheen: pearl ? 0.6 : 0.35,
+		sheenColor: new THREE.Color(pearl ? '#f2dcff' : '#bfcfff'),
 		sheenRoughness: 0.5,
 		clearcoat: 0.6,
 		clearcoatRoughness: 0.08,
@@ -100,6 +109,10 @@ export function createBloomMaterial() {
 				'#include <common>',
 				`#include <common>
 				uniform sampler2D tVein;
+				uniform vec3 uRim;
+				uniform float uRimK;
+				uniform float uAlphaK;
+				uniform float uAlphaBase;
 				varying float vThick;
 				varying float vFrost;
 				varying vec2 vSheetUv;
@@ -134,7 +147,9 @@ export function createBloomMaterial() {
 				'#include <emissivemap_fragment>',
 				`#include <emissivemap_fragment>
 				// 光在较厚的磨砂冰里散开：很淡的银蓝色，晶脉稍亮
-				totalEmissiveRadiance += vec3(0.62, 0.68, 0.82) * (0.025 * gFrostAmt * vThick + gVein * 0.035);`,
+				totalEmissiveRadiance += vec3(0.62, 0.68, 0.82) * (0.025 * gFrostAmt * vThick + gVein * 0.035);
+				// 薄边发一点粉白的柔光（像参考图里瓣缘被光勾出来）
+				totalEmissiveRadiance += uRim * uRimK * pow(1.0 - smoothstep(0.0, 0.35, vThick), 2.0) * (0.35 + 0.65 * smoothstep(0.2, 0.9, vSheetUv.x));`,
 			)
 			.replace(
 				'#include <opaque_fragment>',
@@ -143,11 +158,11 @@ export function createBloomMaterial() {
 					vec3 vd = normalize(vViewPosition);
 					float fres = pow(1.0 - abs(dot(normal, vd)), 2.2);
 					float a = 0.035 + 0.08 * vThick + 0.1 * gFrostAmt + 0.42 * fres + 0.2 * gVein;
-					diffuseColor.a = clamp(a, 0.0, 0.92);
+					diffuseColor.a = clamp(uAlphaBase * (0.4 + 0.6 * vThick) + a * uAlphaK, 0.0, 0.92);
 				}
 				#include <opaque_fragment>`,
 			);
 	};
-	mat.customProgramCacheKey = () => 'frozen-bloom-v1';
+	mat.customProgramCacheKey = () => 'frozen-bloom-v2';
 	return { material: mat, uniforms };
 }

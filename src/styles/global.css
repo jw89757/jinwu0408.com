@@ -23,6 +23,8 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 3rem; }
 header .name { font-weight: 700; color: var(--text); }
+header .logo { vertical-align: -4px; margin-right: 0.45rem; }
+body.home header .logo { margin-right: 0; }
 header nav { display: flex; gap: 1.25rem; }
 header nav a { color: var(--muted); }
 header nav a.active { color: var(--text); }
@@ -50,14 +52,14 @@ footer p { margin: 0.25rem 0; }
 article pre { background: rgba(255, 255, 255, 0.05); }
 
 /* 首页：第一屏是雪花，文字在下面 */
-body.home { max-width: none; padding: 0; background: transparent; }
-body.home header { position: absolute; top: 0; left: 0; right: 0; padding: 1.5rem 2rem; margin: 0; }
-body.home main, body.home footer { max-width: var(--width); margin-left: auto; margin-right: auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+body.home { max-width: none; padding: 0; background: #07060c; }
+body.home header { position: absolute; top: 0; left: 0; right: 0; z-index: 2; align-items: center; padding: 1.6rem clamp(1.5rem, 3.5vw, 3.5rem); margin: 0; font-family: 'Raleway Variable', system-ui, sans-serif; }
+body.home header .name { font-weight: 400; font-size: 1.15rem; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 0.8rem; }
+body.home header nav { gap: clamp(1.2rem, 3vw, 3rem); }
+body.home header nav a { color: #cfc8db; font-weight: 300; letter-spacing: 0.06em; }
+body.home main { max-width: none; padding: 0; }
+body.home main > .glass { max-width: var(--width); margin-left: auto; margin-right: auto; }
+@media (max-width: 760px) { body.home main > .glass { margin-left: 1.25rem; margin-right: 1.25rem; } }
+body.home footer { max-width: var(--width); margin-left: auto; margin-right: auto; padding-left: 1.25rem; padding-right: 1.25rem; }
 body.home footer { padding-bottom: 3rem; }
-.hero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; padding-bottom: 9vh; }
-.hero h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 600; letter-spacing: 0.02em; margin-bottom: 0.5rem; text-shadow: 0 0 24px rgba(190, 170, 255, 0.45); }
-.hero p { color: var(--muted); margin: 0.25rem auto; max-width: 34rem; }
-.scroll-hint { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); opacity: 0.7; animation: float 2.4s ease-in-out infinite; }
-@keyframes float { 50% { transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .scroll-hint { animation: none; } }
 .glass { background: rgba(20, 15, 32, 0.55); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem 1.5rem 1.5rem; margin-top: 2rem; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
