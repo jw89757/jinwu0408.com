@@ -2,7 +2,7 @@
 
 export const SITE = {
 	title: 'Jin Wu',
-	description: '【待填】一句话介绍自己，比如：写代码的人，在这里记录做过的东西和学到的事。',
+	description: 'Jin Wu 的个人主页：机器学习工程师，在这里记录做过的项目、折腾过的东西和最近在想的事。',
 	lang: 'zh-CN',
 };
 
