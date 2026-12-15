@@ -44,7 +44,7 @@ export const EXPERIENCE: (Entry & { en?: Partial<Entry> })[] = [
 		},
 	},
 	{
-		period: '2022 — 2025',
+		period: '2023 — 2025',
 		title: 'Machine Learning Engineer',
 		org: 'TikTok 电商推荐',
 		place: '圣何塞',
@@ -59,7 +59,7 @@ export const EXPERIENCE: (Entry & { en?: Partial<Entry> })[] = [
 		},
 	},
 	{
-		period: '2022 — 2025',
+		period: '2022 — 2023',
 		title: 'Machine Learning Engineer',
 		org: 'TikTok 治理与体验（GNE）',
 		place: '圣何塞',

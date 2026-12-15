@@ -143,6 +143,8 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 </script>
 
 <style>
+	/* 光晕超出页面宽度时不要出现横向滚动条 */
+	:global(body.home) { overflow-x: clip; }
 	.page {
 		position: relative;
 		max-width: 1080px;
