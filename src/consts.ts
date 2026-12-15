@@ -34,13 +34,13 @@ export const EXPERIENCE: (Entry & { en?: Partial<Entry> })[] = [
 		org: 'Hinge',
 		place: '纽约',
 		href: 'https://hinge.co',
-		note: '约会推荐算法。搭建 Semantic ID 模型，把用户资料编码成离散的语义 ID，让召回和排序共用同一套表示；并在此基础上探索生成式推荐，让模型直接生成要推荐的对象。另外搭建了特征 ETL 流水线，整合旧特征、补充新特征，并加上自动数据校验。',
-		tags: ['推荐系统', 'Semantic ID', '生成式推荐', '特征工程'],
+		note: '约会推荐算法。搭建 Semantic ID 模型，把用户资料编码成离散的语义 ID，让召回和排序共用同一套表示；并在此基础上探索生成式推荐，让模型直接生成要推荐的对象。',
+		tags: ['推荐系统', 'Semantic ID', '生成式推荐'],
 		en: {
 			period: '2025 — Present',
 			place: 'New York',
-			note: 'Dating recommendations. Built a Semantic ID model that encodes user profiles as discrete semantic tokens shared across retrieval and ranking, and on top of it explored generative recommendation, where the model generates the candidates to recommend directly. Also built an ETL and feature pipeline that consolidated legacy features, added new ones, and runs active data checks.',
-			tags: ['Recommender systems', 'Semantic ID', 'Generative recommendation', 'Feature pipelines'],
+			note: 'Dating recommendations. Built a Semantic ID model that encodes user profiles as discrete semantic tokens shared across retrieval and ranking, and on top of it explored generative recommendation, where the model generates the candidates to recommend directly.',
+			tags: ['Recommender systems', 'Semantic ID', 'Generative recommendation'],
 		},
 	},
 	{
