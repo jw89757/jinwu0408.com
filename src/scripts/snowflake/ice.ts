@@ -171,6 +171,19 @@ export function createIceMaterial(opts: { growth: boolean } = { growth: true }) 
 				}`,
 			)
 			.replace('material.transmission = transmission;', 'material.transmission = transmission * (1.0 - gFrost * 0.4);')
+			// 透过冰看到的不只是暗背景，还有身后环境里的柔光和轮廓灯：
+			// 每个切面把光折射到不同方向，于是清冰里有亮有暗、看得出是透明的
+			.replace(
+				'material.transmissionAlpha = mix(',
+				/* glsl */ `#ifdef ENVMAP_TYPE_PMREM
+				{
+					vec3 iR = refract(-v, n, 1.0 / material.ior);
+					vec3 iT = textureLod(envMap, envMapRotation * iR, roughnessToMip(mix(0.06, 0.4, gFrost))).rgb * envMapIntensity;
+					transmitted.rgb += iT * material.attenuationColor * 0.45;
+				}
+				#endif
+				material.transmissionAlpha = mix(`,
+			)
 			.replace(
 				'#include <emissivemap_fragment>',
 				/* glsl */ `#include <emissivemap_fragment>
