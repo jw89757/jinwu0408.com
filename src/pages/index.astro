@@ -2,7 +2,7 @@
 import BloomHero from '../components/BloomHero.astro';
 import ProjectArt from '../components/ProjectArt.astro';
 import Base from '../layouts/Base.astro';
-import { EXPERIENCE } from '../consts';
+import { EDUCATION, EXPERIENCE } from '../consts';
 import { formatDate, getPosts, getProjects } from '../lib';
 
 const all = await getPosts();
@@ -23,14 +23,14 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 			<div class="head"><span class="en">About</span><span class="zh">关于</span></div>
 			<div class="lead">
 				<p class="big">
-					机器学习工程师。让模型在真实的数据和用户面前稳定地跑起来，是我的日常工作。
+					机器学习工程师，做了四年多大规模推荐系统，现在在 Hinge 做约会推荐，之前在 TikTok 做电商推荐。
 				</p>
 				<p>
 					工作之外，我长期在做美股交易，喜欢用代码和 AI 搭自己的研究工具。
 					这里记录我的工作和项目，也分享交易的思路和复盘。
 				</p>
 				<ul class="focus">
-					<li><span>01</span>机器学习工程</li>
+					<li><span>01</span>推荐系统与机器学习</li>
 					<li><span>02</span>美股交易与复盘</li>
 					<li><span>03</span>AI Agent 与工具</li>
 				</ul>
@@ -47,9 +47,16 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 							<span class="when">{e.period}</span>
 							<div>
 								<h3>{e.title} · {e.href ? <a href={e.href}>{e.org}</a> : e.org}</h3>
+								{e.place && <p class="place">{e.place}</p>}
 								{e.note && <p>{e.note}</p>}
 								{e.tags && <p class="chips">{e.tags.map((t) => <span>{t}</span>)}</p>}
 							</div>
+						</li>
+					))}
+					{EDUCATION.map((e) => (
+						<li class="edu">
+							<span class="when">{e.period}</span>
+							<div><h3>{e.title} · {e.org}</h3></div>
 						</li>
 					))}
 				</ol>
@@ -422,6 +429,12 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 	}
 	.when { font-size: 0.85rem; color: var(--muted); padding-top: 0.2rem; }
 	.timeline p { margin: 0.3rem 0 0; color: #c9c3d6; }
+	.timeline .place { margin: 0.1rem 0 0; font-size: 0.82rem; color: var(--muted); }
+	.timeline h3 a { color: #f0ebf7; }
+	.timeline h3 a:hover { color: var(--accent); }
+	.timeline .edu { padding-bottom: 1.2rem; }
+	.timeline .edu::before { background: transparent; border: 1px solid #e8dcff; box-shadow: none; }
+	.timeline .edu h3 { font-weight: 400; font-size: 1rem; }
 
 	/* 滚动淡入 */
 	:global(html.js-reveal) .reveal {

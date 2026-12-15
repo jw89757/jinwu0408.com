@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { LINKS } from '../consts';
+import { EDUCATION, EXPERIENCE, LINKS } from '../consts';
 const links = LINKS.filter((l) => l.href && l.label !== 'RSS');
 ---
 
@@ -11,8 +11,9 @@ const links = LINKS.filter((l) => l.href && l.label !== 'RSS');
 		你好，我是 Jin Wu，一名机器学习工程师。
 	</p>
 	<p>
-		我关心的问题很朴素：模型怎么才能真正帮上忙。论文里的指标是一回事，
-		让它在真实的数据、真实的用户面前稳定地工作，是另一回事。我的工作大多落在后者。
+		我做了四年多大规模推荐系统：现在在 Hinge 做约会推荐，帮人遇到合适的人；之前在 TikTok 做电商推荐，
+		再往前在两家创业公司做计算机视觉。我关心的问题很朴素：模型怎么才能真正帮上忙。
+		论文里的指标是一回事，让它在真实的数据、真实的用户面前稳定地工作，是另一回事。我的工作大多落在后者。
 	</p>
 	<p>
 		工作之外，我长期在做美股交易。我的习惯是把每笔交易的理由写下来，事后再复盘；
@@ -29,7 +30,18 @@ const links = LINKS.filter((l) => l.href && l.label !== 'RSS');
 	</p>
 
 	<h2>经历</h2>
-	<p>完整的工作和教育经历在我的 <a href="https://www.linkedin.com/in/jin0408/">LinkedIn</a> 上。</p>
+	<ul>
+		{EXPERIENCE.map((e) => (
+			<li><strong>{e.title}</strong> · {e.org}{e.place && <span class="muted">（{e.place}）</span>} <span class="muted">· {e.period}</span><br />{e.note}</li>
+		))}
+	</ul>
+	<h2>教育</h2>
+	<ul>
+		{EDUCATION.map((e) => (
+			<li>{e.title} · {e.org} <span class="muted">· {e.period}</span></li>
+		))}
+	</ul>
+	<p class="muted small">更完整的经历在我的 <a href="https://www.linkedin.com/in/jin0408/">LinkedIn</a> 上。</p>
 
 	<h2>工作之外</h2>
 	<p>
