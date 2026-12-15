@@ -1,49 +1,211 @@
 ---
 import BloomHero from '../components/BloomHero.astro';
-import PostList from '../components/PostList.astro';
-import ProjectList from '../components/ProjectList.astro';
 import Base from '../layouts/Base.astro';
-import { getPosts, getProjects } from '../lib';
+import { EXPERIENCE } from '../consts';
+import { formatDate, getPosts, getProjects } from '../lib';
 
-const posts = (await getPosts()).slice(0, 5);
-const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3);
+const all = await getPosts();
+const trading = all.filter((p) => p.data.tags.includes('交易')).slice(0, 4);
+const writing = all.filter((p) => !p.data.tags.includes('交易')).slice(0, 4);
+const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 4);
 ---
 
 <Base bodyClass="home">
 	<BloomHero />
 
-	<section class="glass" id="intro">
-		<h2>你好</h2>
-		<p>
-			我是 Jin，一名机器学习工程师。工作之外，我也长期在做股票交易，
-			喜欢用代码和 AI 搭自己的研究工具。
-		</p>
-		<p>
-			这里是我的个人主页，也是一个公开的笔记本：记录工作和项目，也分享<a href="/trading/">交易</a>的思路和复盘。
-			想多了解一点，可以看看<a href="/about/">关于我</a>。
-		</p>
-	</section>
-
-	<section class="glass">
-		<h2>现在在做</h2>
-		<ul>
-			<li>工作上：做机器学习相关的工程，让模型在真实场景里稳定地跑起来。</li>
-			<li>交易：美股，用自己写的工具和 AI 做研究、做复盘。</li>
-			<li>业余：搭这个网站，把家里的 Mac mini 改造成跑本地大模型和自用服务的小服务器。</li>
-		</ul>
-	</section>
-
-	{featured.length > 0 && (
-		<section class="glass">
-			<h2>精选项目</h2>
-			<ProjectList projects={featured} />
-			<p><a href="/projects/">全部项目 →</a></p>
+	<div class="sections">
+		<section id="intro">
+			<h2>关于</h2>
+			<div>
+				<p>
+					我是 Jin，一名机器学习工程师。工作上，我做的是让模型在真实的数据和用户面前稳定地跑起来；
+					工作之外，我长期在做美股交易，也喜欢用代码和 AI 搭自己的研究工具。
+				</p>
+				<p>
+					这里记录我的工作和项目，也分享交易的思路和复盘。
+					<a href="/about/">更多关于我 →</a>
+				</p>
+			</div>
 		</section>
-	)}
 
-	<section class="glass">
-		<h2>最近的文章</h2>
-		<PostList posts={posts} />
-		<p><a href="/blog/">全部文章 →</a></p>
-	</section>
+		{EXPERIENCE.length > 0 && (
+			<section>
+				<h2>经历</h2>
+				<ol class="rows">
+					{EXPERIENCE.map((e) => (
+						<li>
+							<span class="when">{e.period}</span>
+							<div>
+								<h3>{e.title} · {e.href ? <a href={e.href}>{e.org}</a> : e.org}</h3>
+								{e.note && <p>{e.note}</p>}
+								{e.tags && <p class="chips">{e.tags.map((t) => <span>{t}</span>)}</p>}
+							</div>
+						</li>
+					))}
+				</ol>
+			</section>
+		)}
+
+		<section>
+			<h2>项目</h2>
+			<div>
+				<ol class="rows">
+					{featured.map((p) => (
+						<li>
+							<span class="when">{p.data.year}</span>
+							<div>
+								<h3>{p.data.link ? <a href={p.data.link}>{p.data.title}</a> : p.data.title}</h3>
+								<p>{p.data.summary}</p>
+								<p class="chips">{p.data.stack.map((t) => <span>{t}</span>)}</p>
+							</div>
+						</li>
+					))}
+				</ol>
+				<p class="more"><a href="/projects/">全部项目 →</a></p>
+			</div>
+		</section>
+
+		<section>
+			<h2>交易</h2>
+			<div>
+				<p>美股交易的思路、复盘，以及我用代码和 AI 搭的研究工具。</p>
+				{trading.length > 0 ? (
+					<ul class="posts">
+						{trading.map((p) => (
+							<li><time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>
+						))}
+					</ul>
+				) : (
+					<p class="muted">第一篇交易笔记正在写。</p>
+				)}
+				<p class="muted small">个人记录，不构成投资建议。</p>
+				<p class="more"><a href="/trading/">进入交易栏目 →</a></p>
+			</div>
+		</section>
+
+		<section>
+			<h2>文章</h2>
+			<div>
+				<ul class="posts">
+					{writing.map((p) => (
+						<li><time datetime={p.data.pubDate.toISOString()}>{formatDate(p.data.pubDate)}</time><a href={`/blog/${p.id}/`}>{p.data.title}</a></li>
+					))}
+				</ul>
+				<p class="more"><a href="/blog/">全部文章 →</a></p>
+			</div>
+		</section>
+	</div>
 </Base>
+
+<style>
+	.sections {
+		max-width: 920px;
+		margin: 0 auto;
+		padding: 2rem clamp(1.25rem, 5vw, 3rem) 1rem;
+	}
+	section {
+		display: grid;
+		grid-template-columns: 9rem 1fr;
+		gap: 2rem;
+		padding: 3.2rem 0;
+		border-top: 1px solid var(--line);
+	}
+	section:first-child {
+		border-top: none;
+	}
+	h2 {
+		margin: 0.35rem 0 0;
+		font-family: 'Raleway Variable', system-ui, sans-serif;
+		font-size: 0.85rem;
+		font-weight: 500;
+		letter-spacing: 0.2em;
+		color: #b9b0cc;
+	}
+	section > div > p:first-child {
+		margin-top: 0;
+	}
+	.rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.rows li {
+		display: grid;
+		grid-template-columns: 7.5rem 1fr;
+		gap: 1.25rem;
+		padding: 0 0 2rem;
+	}
+	.when {
+		padding-top: 0.15rem;
+		font-size: 0.85rem;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+	h3 {
+		margin: 0;
+		font-size: 1.05rem;
+		font-weight: 600;
+	}
+	h3 a {
+		color: var(--text);
+	}
+	h3 a:hover {
+		color: var(--accent);
+	}
+	.rows p {
+		margin: 0.35rem 0 0;
+		color: #c9c3d6;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 0.7rem !important;
+	}
+	.chips span {
+		font-size: 0.75rem;
+		padding: 0.1rem 0.6rem;
+		border-radius: 999px;
+		background: rgba(196, 181, 255, 0.1);
+		color: var(--accent);
+	}
+	.posts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.posts li {
+		display: grid;
+		grid-template-columns: 7.5rem 1fr;
+		gap: 1.25rem;
+		padding: 0.55rem 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.posts time {
+		font-size: 0.85rem;
+		color: var(--muted);
+		padding-top: 0.1rem;
+	}
+	.posts a {
+		color: var(--text);
+	}
+	.posts a:hover {
+		color: var(--accent);
+	}
+	.more {
+		margin: 1.2rem 0 0;
+		font-size: 0.9rem;
+	}
+	@media (max-width: 700px) {
+		section {
+			grid-template-columns: 1fr;
+			gap: 1rem;
+			padding: 2.4rem 0;
+		}
+		.rows li,
+		.posts li {
+			grid-template-columns: 1fr;
+			gap: 0.2rem;
+		}
+	}
+</style>

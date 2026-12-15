@@ -22,3 +22,7 @@ export const LINKS = [
 	{ label: 'Email', href: '' }, // 例如 mailto:hi@jinwu0408.com
 	{ label: 'RSS', href: '/rss.xml' },
 ];
+
+// 经历：从新到旧。填了之后首页会自动出现「经历」时间线（空着就不显示）。
+// 例：{ period: '2023 — 现在', title: 'Machine Learning Engineer', org: '公司名', href: 'https://…', note: '一两句话：做了什么。', tags: ['PyTorch', 'LLM'] }
+export const EXPERIENCE: { period: string; title: string; org: string; href?: string; note?: string; tags?: string[] }[] = [];
