@@ -1,5 +1,6 @@
 ---
 import ProjectList from '../components/ProjectList.astro';
+import Support from '../components/Support.astro';
 import Base from '../layouts/Base.astro';
 import { type Lang, UI } from '../i18n';
 import { getProjects, inLangProject } from '../lib';
@@ -13,4 +14,5 @@ const projects = (await getProjects()).map((p) => inLangProject(p, lang));
 	<h1>{t.nav.projects}</h1>
 	<p class="muted">{t.projectsIntro}</p>
 	<ProjectList projects={projects} lang={lang} />
+	<Support lang={lang} />
 </Base>

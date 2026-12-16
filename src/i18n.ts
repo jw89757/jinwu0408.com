@@ -59,6 +59,9 @@ export const UI = {
 		searchPost: '文章',
 		searchProject: '项目',
 		theme: '切换深色 / 浅色',
+		supportText: '如果这些内容对你有用，可以请我喝杯咖啡。',
+		supportButton: '请我喝咖啡',
+		supportPreview: '预览：还没设置链接，线上不显示',
 	},
 	en: {
 		htmlLang: 'en',
@@ -102,6 +105,9 @@ export const UI = {
 		searchPost: 'Post',
 		searchProject: 'Project',
 		theme: 'Toggle dark / light',
+		supportText: 'If you found this useful, you can buy me a coffee.',
+		supportButton: 'Buy me a coffee',
+		supportPreview: 'Preview: no link set, hidden on the live site',
 	},
 } as const;
 

@@ -18,7 +18,7 @@ npm run build    # 生成最终网站到 dist/
 
 | 内容 | 文件 |
 | --- | --- |
-| 社交链接、经历、教育（中英文） | `src/consts.ts` |
+| 社交链接、打赏链接、经历、教育（中英文） | `src/consts.ts` |
 | 页面上的固定文字：导航、首页简介、交易栏目介绍等（中英文） | `src/i18n.ts` |
 | 关于页正文（中英文各一段） | `src/views/About.astro` |
 | 首页第一屏（名字、身份、按钮） | `src/components/BloomHero.astro` |
@@ -27,7 +27,7 @@ npm run build    # 生成最终网站到 dist/
 | 博客和交易文章（一篇一个文件） | `src/content/blog/*.md` |
 | 全站样式 | `src/styles/global.css` |
 
-`src/consts.ts` 里链接留空字符串，页面上就不会显示。
+`src/consts.ts` 里链接留空字符串，页面上就不会显示。打赏链接是 `SUPPORT_URL`，显示在文章页和项目页底部；留空时只有本地 `npm run dev` 能看到预览。
 
 ## 写一篇新文章
 

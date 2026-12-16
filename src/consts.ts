@@ -23,6 +23,9 @@ export const LINKS = [
 	{ label: 'Email', href: '' }, // 例如 mailto:hi@jinwu0408.com
 ];
 
+// 打赏链接（Buy Me a Coffee、Stripe 付款链接等），显示在文章页和项目页底部。留空就不显示。
+export const SUPPORT_URL: string = 'https://buymeacoffee.com/jinwu0408';
+
 // 经历：从新到旧。首页「经历」时间线和关于页都从这里读。
 type Entry = { period: string; title: string; org: string; place?: string; href?: string; note?: string; tags?: string[] };
 // 每一条的 en 里是英文版要替换的字段（没写的沿用中文那一份）

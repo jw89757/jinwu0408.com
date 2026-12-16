@@ -1,5 +1,6 @@
 ---
 import { type CollectionEntry, render } from 'astro:content';
+import Support from '../../components/Support.astro';
 import Base from '../../layouts/Base.astro';
 import { formatDate, getPosts } from '../../lib';
 
@@ -26,6 +27,7 @@ const { title, description, pubDate, updatedDate, tags, draft } = post.data;
 		<h1>{title}</h1>
 		<Content />
 	</article>
+	<Support lang="zh" />
 	<p><a href="/zh/blog/">← 所有文章</a></p>
 </Base>
 
