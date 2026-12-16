@@ -4,9 +4,8 @@ summary: '用多智能体框架帮自己做股票研究：几个分工不同的 
 year: '2025 – 现在'
 role: '个人项目'
 stack: ['Python', 'LLM', 'Multi-agent', 'TradingView', 'Interactive Brokers API']
-featured: true
+featured: false
 order: 15
-art: 'chart'
 title_en: 'AI trading research assistant'
 summary_en: 'A multi-agent setup that helps me research stocks: separate agents look at fundamentals, news and technicals, then their views are merged into one research note.'
 year_en: '2025 – present'

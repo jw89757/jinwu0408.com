@@ -1,6 +1,5 @@
 ---
 import BloomHero from '../components/BloomHero.astro';
-import ProjectArt from '../components/ProjectArt.astro';
 import Base from '../layouts/Base.astro';
 import { EDUCATION, EXPERIENCE, inLang } from '../consts';
 import { type Lang, localize, UI } from '../i18n';
@@ -74,9 +73,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 			<div class="cards">
 				{featured.map((p) => (
 					<a class="card" href={p.data.link ?? L('/projects/')}>
-						<div class="cover">
-							{p.data.cover ? <img src={p.data.cover} alt="" loading="lazy" /> : <ProjectArt kind={p.data.art ?? 'agents'} />}
-						</div>
+						{p.data.cover && <div class="cover"><img src={p.data.cover} alt="" loading="lazy" /></div>}
 						<div class="body">
 							<span class="year">{p.data.year}</span>
 							<h3>{p.data.title}</h3>
@@ -92,7 +89,6 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		<section class="reveal">
 			<div class="head"><span class="en">Trading</span>{lang === "zh" && <span class="zh">交易</span>}</div>
 			<div class="trade">
-				<div class="trade-art"><ProjectArt kind="chart" /></div>
 				<div class="trade-body">
 					<h3>{t.tradingTitle}</h3>
 					<p>{t.tradingBody}</p>
@@ -272,6 +268,18 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		text-decoration: none;
 		transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 	}
+	/* 只有一张卡片时横着排，图在左、文字在右 */
+	@media (min-width: 901px) {
+		.card:only-child {
+			grid-column: 1 / -1;
+			flex-direction: row;
+		}
+		.card:only-child .cover { flex: 0 0 52%; }
+		.card:only-child .body {
+			align-self: center;
+			padding: 1.8rem 2.2rem;
+		}
+	}
 	.card:hover {
 		transform: translateY(-4px);
 		border-color: rgba(230, 215, 255, 0.35);
@@ -327,15 +335,9 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 
 	/* 交易 */
 	.trade {
-		display: grid;
-		grid-template-columns: 1.1fr 1fr;
-		overflow: hidden;
 		border-radius: 22px;
 		border: 1px solid var(--line);
 		background: var(--card);
-	}
-	.trade-art {
-		min-height: 300px;
 	}
 	.trade-body {
 		padding: 2.2rem 2.4rem;
@@ -468,8 +470,6 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 
 	@media (max-width: 900px) {
 		.cards { grid-template-columns: 1fr; }
-		.trade { grid-template-columns: 1fr; }
-		.trade-art { min-height: 180px; }
 		.trade-body { padding: 1.6rem; }
 	}
 	@media (max-width: 700px) {

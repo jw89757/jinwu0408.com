@@ -35,7 +35,6 @@ const projects = defineCollection({
 		link: z.string().optional(),
 		repo: z.string().optional(),
 		cover: z.string().optional(), // 封面图，放在 public/covers/ 里
-		art: z.enum(['chart', 'server', 'agents']).optional(), // 没有封面图时用的装饰图案
 		featured: z.boolean().default(false), // 是否在首页展示
 		order: z.number().default(100), // 越小越靠前
 	}),

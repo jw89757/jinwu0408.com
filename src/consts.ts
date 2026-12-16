@@ -21,7 +21,6 @@ export const LINKS = [
 	{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/jin0408/' },
 	{ label: 'X / Twitter', href: '' },
 	{ label: 'Email', href: '' }, // 例如 mailto:hi@jinwu0408.com
-	{ label: 'RSS', href: '/rss.xml' },
 ];
 
 // 经历：从新到旧。首页「经历」时间线和关于页都从这里读。

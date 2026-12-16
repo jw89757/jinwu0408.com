@@ -11,7 +11,7 @@ const posts = await getPosts();
 
 <Base title={t.nav.blog} description={lang === 'en' ? 'Blog by Jin Wu' : 'Jin Wu 的博客'}>
 	<h1>{t.nav.blog}</h1>
-	<p class="muted">{t.blogIntro} <a href="/rss.xml">RSS</a></p>
+	<p class="muted">{t.blogIntro}</p>
 	{t.postsInChinese && <p class="muted small">{t.postsInChinese}</p>}
 	<PostList posts={posts} lang={lang} />
 </Base>

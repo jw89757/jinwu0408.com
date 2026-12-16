@@ -36,7 +36,7 @@ npm run build    # 生成最终网站到 dist/
 ```markdown
 ---
 title: '标题'
-description: '一句话摘要，会出现在列表和 RSS 里'
+description: '一句话摘要，会出现在列表里'
 title_en: 'English title'               # 可选，英文页面的列表里用，不写就显示中文
 description_en: 'One-line summary'      # 可选，同上
 pubDate: 2026-12-20
@@ -56,7 +56,7 @@ draft: true   # 草稿只在本地 dev 时显示；要发布就删掉这行
 
 - `featured: true`：可以上首页，首页最多显示 3 个。
 - `order`：数字越小越靠前。
-- `cover`：封面图路径，图片放在 `public/covers/`。没有封面就用 `art` 选一个图案：`chart`、`server` 或 `agents`。
+- `cover`：封面图路径，图片放在 `public/covers/`。没有封面的项目，首页卡片只显示文字。
 - `title_en`、`summary_en`、`year_en`、`role_en`：英文版文字，不写就显示中文。
 
 完整字段见 `src/content.config.ts`。
@@ -72,7 +72,7 @@ draft: true   # 草稿只在本地 dev 时显示；要发布就删掉这行
 | 博客列表 | `/blog/` | `/zh/blog/` |
 
 - 文章页两种语言共用：`/blog/<文章名>/`。
-- `/rss.xml` 是 RSS 订阅，`/sitemap-index.xml` 是站点地图。
+- `/sitemap-index.xml` 是站点地图。
 - 旧的 `/en/` 链接会跳到对应的英文页面，规则在 `astro.config.mjs`。
 - `/lab/` 是早期 3D 设计的测试页，没有入口链接。
 

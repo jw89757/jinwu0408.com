@@ -4,9 +4,8 @@ summary: '把家里的 Mac mini 当成小服务器：跑本地大模型、自建
 year: '2025'
 role: '个人项目'
 stack: ['macOS', 'Docker', 'Ollama', 'Nextcloud', 'pm2']
-featured: true
+featured: false
 order: 20
-art: 'server'
 title_en: 'Mac mini home server'
 summary_en: 'A Mac mini at home used as a small server: local LLMs, a self-hosted cloud drive, and a few long-running tools for myself.'
 role_en: 'Personal project'

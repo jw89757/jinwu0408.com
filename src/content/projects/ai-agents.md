@@ -6,7 +6,6 @@ role: '个人探索'
 stack: ['Python', 'LLM', 'Multi-agent', 'Cursor', 'Codex', 'Claude Code']
 featured: false
 order: 30
-art: 'agents'
 title_en: 'Experiments with AI agents and AI coding tools'
 summary_en: 'Putting multi-agent frameworks and AI coding assistants to work on real small projects, to see how much they can actually take over and where they break.'
 year_en: '2025 – present'
