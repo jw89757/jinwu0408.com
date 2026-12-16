@@ -156,7 +156,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		position: relative;
 		max-width: 1080px;
 		margin: 0 auto;
-		padding: 3rem clamp(1.25rem, 5vw, 3rem) 1rem;
+		padding: 0 clamp(1.25rem, 5vw, 3rem) 1rem;
 	}
 	/* 延续首屏的梅子色/午夜蓝光晕 */
 	.glow {
@@ -170,8 +170,13 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 	.g2 { width: 600px; height: 480px; right: calc(50% - 760px); top: 38%; background: rgba(30, 44, 110, 0.3); }
 	.g3 { width: 520px; height: 420px; left: calc(50% - 660px); bottom: 4%; background: rgba(110, 56, 104, 0.24); }
 
+	:global(html[data-theme='light']) .glow { opacity: 0.3; }
 	section {
 		padding: 4.5rem 0;
+	}
+	/* 第一屏下面直接接「关于」 */
+	#intro {
+		padding-top: 1.5rem;
 	}
 	.head {
 		display: flex;
@@ -184,7 +189,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		font-size: clamp(2.2rem, 4.5vw, 3.4rem);
 		font-weight: 200;
 		letter-spacing: 0.02em;
-		color: #ece6f3;
+		color: var(--heading);
 		line-height: 1;
 	}
 	.head .zh {
@@ -197,7 +202,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		flex: 1;
 		height: 1px;
 		margin-left: 0.5rem;
-		background: linear-gradient(90deg, rgba(220, 205, 255, 0.35), transparent);
+		background: linear-gradient(90deg, var(--line-strong), transparent);
 	}
 
 	/* 关于 */
@@ -208,10 +213,10 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		margin: 0 0 1.2rem;
 		font-size: clamp(1.25rem, 2.2vw, 1.6rem);
 		line-height: 1.6;
-		color: #f0ebf7;
+		color: var(--heading);
 	}
 	.lead p {
-		color: #c9c3d6;
+		color: var(--body);
 	}
 	.focus {
 		display: flex;
@@ -223,10 +228,10 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 	}
 	.focus li {
 		padding: 0.7rem 1.2rem;
-		border: 1px solid rgba(220, 205, 255, 0.16);
+		border: 1px solid var(--line);
 		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.03);
-		color: #e4ddf0;
+		background: var(--tint);
+		color: var(--body);
 	}
 	.focus span {
 		margin-right: 0.6rem;
@@ -261,8 +266,8 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		flex-direction: column;
 		overflow: hidden;
 		border-radius: 18px;
-		border: 1px solid rgba(220, 205, 255, 0.12);
-		background: linear-gradient(180deg, rgba(36, 26, 54, 0.55), rgba(16, 12, 26, 0.55));
+		border: 1px solid var(--line);
+		background: var(--card);
 		color: var(--text);
 		text-decoration: none;
 		transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
@@ -298,13 +303,13 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		margin: 0.25rem 0 0.5rem;
 		font-size: 1.1rem;
 		font-weight: 600;
-		color: #f0ebf7;
+		color: var(--heading);
 	}
 	.body p {
 		margin: 0;
 		font-size: 0.93rem;
 		line-height: 1.7;
-		color: #bdb6cc;
+		color: var(--body);
 	}
 	.chips {
 		display: flex;
@@ -316,7 +321,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		font-size: 0.72rem;
 		padding: 0.12rem 0.6rem;
 		border-radius: 999px;
-		background: rgba(196, 181, 255, 0.1);
+		background: var(--tint);
 		color: var(--accent);
 	}
 
@@ -326,8 +331,8 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		grid-template-columns: 1.1fr 1fr;
 		overflow: hidden;
 		border-radius: 22px;
-		border: 1px solid rgba(220, 205, 255, 0.14);
-		background: linear-gradient(135deg, rgba(40, 26, 58, 0.6), rgba(12, 14, 34, 0.6));
+		border: 1px solid var(--line);
+		background: var(--card);
 	}
 	.trade-art {
 		min-height: 300px;
@@ -341,14 +346,14 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		margin-top: 0;
 	}
 	.trade-body p {
-		color: #c9c3d6;
+		color: var(--body);
 	}
 	.soon {
 		margin: 1.2rem 0;
 		padding: 0.8rem 1rem;
 		border-left: 2px solid var(--accent);
-		background: rgba(196, 181, 255, 0.06);
-		color: #ddd5ec !important;
+		background: var(--tint);
+		color: var(--body) !important;
 	}
 	.btn {
 		display: inline-flex;
@@ -356,13 +361,13 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		margin-top: 0.6rem;
 		padding: 0.65rem 1.4rem;
 		border-radius: 999px;
-		background: linear-gradient(90deg, rgba(120, 104, 140, 0.75), rgba(92, 80, 116, 0.6));
+		background: var(--btn);
 		border: 1px solid rgba(230, 220, 245, 0.18);
 		color: #f0ebf7;
 	}
 	.btn:hover {
 		text-decoration: none;
-		background: linear-gradient(90deg, rgba(140, 122, 162, 0.85), rgba(110, 96, 136, 0.7));
+		background: var(--btn-hover);
 	}
 	.note {
 		margin: 1rem 0 0;
@@ -401,11 +406,11 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		transition: background 0.3s ease;
 	}
 	.big-list a:hover {
-		background: rgba(196, 181, 255, 0.05);
+		background: var(--tint);
 	}
 	.big-list time { grid-area: time; padding-top: 0.25rem; }
-	.big-list .t { grid-area: title; font-size: 1.15rem; color: #f0ebf7; }
-	.big-list .d { grid-area: desc; font-size: 0.92rem; color: #a9a2ba; }
+	.big-list .t { grid-area: title; font-size: 1.15rem; color: var(--heading); }
+	.big-list .d { grid-area: desc; font-size: 0.92rem; color: var(--body); }
 	.big-list .arrow {
 		grid-area: arrow;
 		align-self: center;
@@ -421,7 +426,7 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		list-style: none;
 		margin: 0;
 		padding: 0 0 0 1.2rem;
-		border-left: 1px solid rgba(220, 205, 255, 0.2);
+		border-left: 1px solid var(--line-strong);
 	}
 	.timeline li {
 		position: relative;
@@ -438,16 +443,16 @@ const featured = (await getProjects()).filter((p) => p.data.featured).slice(0, 3
 		width: 7px;
 		height: 7px;
 		border-radius: 50%;
-		background: #e8dcff;
+		background: var(--dot);
 		box-shadow: 0 0 12px rgba(220, 200, 255, 0.9);
 	}
 	.when { font-size: 0.85rem; color: var(--muted); padding-top: 0.2rem; }
-	.timeline p { margin: 0.3rem 0 0; color: #c9c3d6; }
+	.timeline p { margin: 0.3rem 0 0; color: var(--body); }
 	.timeline .place { margin: 0.1rem 0 0; font-size: 0.82rem; color: var(--muted); }
-	.timeline h3 a { color: #f0ebf7; }
+	.timeline h3 a { color: var(--heading); }
 	.timeline h3 a:hover { color: var(--accent); }
 	.timeline .edu { padding-bottom: 1.2rem; }
-	.timeline .edu::before { background: transparent; border: 1px solid #e8dcff; box-shadow: none; }
+	.timeline .edu::before { background: transparent; border: 1px solid var(--dot); box-shadow: none; }
 	.timeline .edu h3 { font-weight: 400; font-size: 1rem; }
 
 	/* 滚动淡入 */

@@ -1,0 +1,129 @@
+---
+// 全站搜索：⌘K / Ctrl+K 打开，方向键选择，回车跳转，Esc 关闭。索引是 /search.json，第一次打开时才下载。
+import { type Lang, UI } from '../i18n';
+
+const { lang } = Astro.props as { lang: Lang };
+const t = UI[lang];
+---
+
+<dialog id="search" data-lang={lang} data-none={t.searchNone} data-error={t.searchError} aria-label={t.search}>
+	<input type="search" placeholder={t.searchHint} aria-label={t.search} autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="search-results" />
+	<ul id="search-results" role="listbox" aria-label={t.search}></ul>
+</dialog>
+
+<script>
+	type Item = { kind: string; title: string; desc: string; url: string; text: string };
+	const dialog = document.getElementById('search') as HTMLDialogElement;
+	const input = dialog.querySelector('input')!;
+	const list = dialog.querySelector('ul')!;
+	let items: Item[] | null = null;
+	let active = 0;
+
+	async function open() {
+		if (dialog.open) return;
+		dialog.showModal();
+		input.select();
+		if (!items) {
+			try {
+				const r = await fetch('/search.json');
+				if (!r.ok) throw new Error(String(r.status));
+				items = (await r.json())[dialog.dataset.lang!];
+			} catch {
+				list.replaceChildren(message(dialog.dataset.error!));
+				return;
+			}
+		}
+		render();
+	}
+	function message(text: string) {
+		const li = document.createElement('li');
+		li.className = 'none';
+		li.textContent = text;
+		return li;
+	}
+	// 正文里命中时，显示命中位置附近的一小段
+	function snippet(it: Item, words: string[]) {
+		const shown = `${it.title} ${it.desc}`.toLowerCase();
+		const w = words.find((x) => !shown.includes(x));
+		const i = w ? it.text.toLowerCase().indexOf(w) : -1;
+		if (i < 0) return it.desc;
+		const from = Math.max(0, i - 24);
+		return `${from ? '…' : ''}${it.text.slice(from, i + 70)}…`;
+	}
+	function render() {
+		if (!items) return;
+		const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+		const score = (it: Item) => {
+			const title = it.title.toLowerCase();
+			const all = `${title} ${it.desc} ${it.text}`.toLowerCase();
+			if (!words.every((w) => all.includes(w))) return 0;
+			return 1 + words.filter((w) => title.includes(w)).length * 2 + words.filter((w) => it.desc.toLowerCase().includes(w)).length;
+		};
+		const hits = items.map((it) => ({ it, s: score(it) })).filter((h) => h.s).sort((x, y) => y.s - x.s).slice(0, 12);
+		active = 0;
+		list.replaceChildren(
+			...hits.map(({ it }, i) => {
+				const li = document.createElement('li');
+				li.id = `search-${i}`;
+				li.setAttribute('role', 'option');
+				const a = document.createElement('a');
+				a.href = it.url;
+				a.tabIndex = -1;
+				for (const [cls, text] of [['k', it.kind], ['t', it.title], ['d', snippet(it, words)]]) {
+					const s = document.createElement('span');
+					s.className = cls;
+					s.textContent = text;
+					a.append(s);
+				}
+				li.append(a);
+				li.onpointermove = () => active !== i && mark(i);
+				return li;
+			}),
+		);
+		if (!hits.length) list.append(message(dialog.dataset.none!));
+		mark(0);
+	}
+	function mark(i: number) {
+		const opts = list.querySelectorAll('[role=option]');
+		active = opts.length ? (i + opts.length) % opts.length : 0;
+		opts.forEach((o, k) => o.setAttribute('aria-selected', String(k === active)));
+		if (opts.length) {
+			input.setAttribute('aria-activedescendant', opts[active].id);
+			opts[active].scrollIntoView({ block: 'nearest' });
+		} else input.removeAttribute('aria-activedescendant');
+	}
+	input.addEventListener('input', render);
+	input.addEventListener('keydown', (e) => {
+		if (e.isComposing) return; // 中文输入法选字时的回车/方向键不算
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			mark(active + (e.key === 'ArrowDown' ? 1 : -1));
+		} else if (e.key === 'Enter') {
+			e.preventDefault();
+			(list.querySelector('[aria-selected=true] a') as HTMLAnchorElement | null)?.click();
+		}
+	});
+	dialog.addEventListener('click', (e) => {
+		if (e.target === dialog || (e.target as Element).closest('a')) dialog.close();
+	});
+	document.addEventListener('keydown', (e) => {
+		if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+			e.preventDefault();
+			dialog.open ? dialog.close() : open();
+		}
+	});
+	document.getElementById('search-open')!.addEventListener('click', open);
+</script>
+
+<style is:global>
+	#search { width: min(38rem, calc(100vw - 2rem)); margin: 12vh auto auto; padding: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6); }
+	#search::backdrop { background: rgba(6, 4, 12, 0.6); }
+	#search input { display: block; width: 100%; padding: 1rem 1.2rem; border: 0; border-bottom: 1px solid var(--line); outline: 0; background: transparent; color: var(--text); font: inherit; }
+	#search ul { max-height: 55vh; margin: 0; padding: 0.4rem; overflow-y: auto; list-style: none; }
+	#search li a { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: 0.55rem 0.8rem; border-radius: 8px; color: var(--text); line-height: 1.55; text-decoration: none; }
+	#search li[aria-selected='true'] a { background: var(--tint); }
+	#search .k { grid-area: 1 / 2; font-size: 0.75rem; color: var(--muted); align-self: center; }
+	#search .t { grid-area: 1 / 1; }
+	#search .d { grid-column: 1 / -1; overflow: hidden; font-size: 0.82rem; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+	#search .none { padding: 1rem; color: var(--muted); text-align: center; }
+</style>

@@ -37,7 +37,6 @@ const t = UI[lang];
 			<a class="plain" href={localize('/about/', lang)}>{t.aboutMe}</a>
 		</div>
 	</div>
-	<a class="scroll-mouse" href="#intro" aria-label={t.scrollDown}><span></span></a>
 </section>
 
 <style>
@@ -130,9 +129,13 @@ const t = UI[lang];
 		right: 0;
 		bottom: 0;
 		height: 18vh;
-		background: linear-gradient(to bottom, transparent, #07060c);
+		background: linear-gradient(to bottom, transparent, var(--home-bg));
 		z-index: -1;
 		pointer-events: none;
+	}
+	/* 浅色模式：深色画面直接收边，渐隐到白会发灰 */
+	:global(html[data-theme='light']) .hero::after {
+		display: none;
 	}
 	.hero-text {
 		max-width: 30rem;
@@ -190,33 +193,6 @@ const t = UI[lang];
 	.plain:hover {
 		text-decoration: underline;
 		text-underline-offset: 6px;
-	}
-	.scroll-mouse {
-		position: absolute;
-		left: 50%;
-		bottom: 2.2rem;
-		width: 22px;
-		height: 36px;
-		margin-left: -11px;
-		border: 1px solid rgba(236, 230, 243, 0.5);
-		border-radius: 12px;
-	}
-	.scroll-mouse span {
-		position: absolute;
-		left: 50%;
-		top: 9px;
-		width: 3px;
-		height: 3px;
-		margin-left: -1.5px;
-		border-radius: 50%;
-		background: #ece6f3;
-		animation: wheel 2.2s ease-in-out infinite;
-	}
-	@keyframes wheel {
-		60% { transform: translateY(9px); opacity: 0; }
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.scroll-mouse span { animation: none; }
 	}
 	/* 窄屏：冰莲在上，文字在下 */
 	@media (max-width: 899px) {

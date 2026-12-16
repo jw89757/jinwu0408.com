@@ -1,12 +1,47 @@
-/* 深紫冰晶风格。颜色都在 :root 里。 */
+/* 深紫冰晶风格。颜色都在下面两组变量里：深色是默认，浅色由右上角按钮切换。 */
 :root {
 	--text: #e9e6f2;
 	--muted: #9d97b3;
 	--bg: #0e0b16;
 	--line: rgba(200, 190, 255, 0.14);
 	--accent: #c4b5ff;
+	--heading: #f0ebf7;
+	--body: #c9c3d6;
+	--home-bg: #07060c;
+	--line-strong: rgba(220, 205, 255, 0.22);
+	--panel: #140f20;
+	--tint: rgba(196, 181, 255, 0.1);
+	--card: linear-gradient(180deg, rgba(36, 26, 54, 0.55), rgba(16, 12, 26, 0.55));
+	--btn: linear-gradient(90deg, rgba(120, 104, 140, 0.75), rgba(92, 80, 116, 0.6));
+	--btn-hover: linear-gradient(90deg, rgba(140, 122, 162, 0.85), rgba(110, 96, 136, 0.7));
+	--dot: #e8dcff;
+	/* 图表的三个颜色，深浅两套都验证过色盲可分辨 */
+	--c1: #9085e9;
+	--c2: #199e70;
+	--c3: #d95926;
 	--width: 680px;
 	color-scheme: dark;
+}
+:root[data-theme='light'] {
+	--text: #2a2438;
+	--muted: #6b6480;
+	--bg: #faf8fd;
+	--line: rgba(70, 50, 120, 0.15);
+	--accent: #5b3fc4;
+	--heading: #1f1a2c;
+	--body: #463f57;
+	--home-bg: #faf8fd;
+	--line-strong: rgba(70, 50, 120, 0.25);
+	--panel: #ffffff;
+	--tint: rgba(91, 63, 196, 0.08);
+	--card: #ffffff;
+	--btn: #5b4a78;
+	--btn-hover: #6d5a8e;
+	--dot: #5b3fc4;
+	--c1: #4a3aa7;
+	--c2: #1baf7a;
+	--c3: #eb6834;
+	color-scheme: light;
 }
 * { box-sizing: border-box; }
 body {
@@ -54,10 +89,61 @@ footer p { margin: 0.25rem 0; }
 ::selection { background: rgba(196, 181, 255, 0.3); }
 article pre { background: rgba(255, 255, 255, 0.05); }
 
+/* 导航里的搜索和深浅色按钮 */
+button.icon { display: inline-flex; padding: 0.3rem; border: 0; background: none; color: var(--muted); cursor: pointer; }
+button.icon:hover { color: var(--text); }
+button.icon svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+header nav .lang-switch + .icon { margin-right: -0.8rem; }
+:root[data-theme='light'] .sun, :root:not([data-theme='light']) .moon { display: none; }
+/* 首页的导航压在深色画面上，两种模式都用浅色字 */
+body.home button.icon { color: #cfc8db; }
+body.home button.icon:hover { color: #fff; }
+/* 浅色标志在浅色背景上看不清，换成深一点的紫 */
+:root[data-theme='light'] body:not(.home) .logo g { fill: rgba(91, 63, 196, 0.35); stroke: rgba(70, 45, 150, 0.8); }
+
+/* 文章顶部的阅读进度条 */
+.read-progress { position: fixed; inset: 0 0 auto; z-index: 5; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: 0 0; pointer-events: none; }
+
+/* 交互回测图（src/scripts/backtest-chart.ts） */
+.bt { min-height: 480px; margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: 0.85rem; line-height: 1.5; }
+.bt button { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--body); font: inherit; cursor: pointer; }
+.bt button[aria-pressed='false'] { opacity: 0.5; }
+.bt-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; }
+.bt-tabs button { border-color: var(--line); }
+.bt-tabs button[aria-pressed='true'] { background: var(--tint); border-color: var(--line-strong); color: var(--text); }
+.bt-legend { display: flex; flex-wrap: wrap; gap: 0.1rem 0.2rem; margin: 0 0 0.4rem -0.6rem; }
+.bt-plot { position: relative; }
+.bt svg { display: block; }
+.bt-main { touch-action: pan-y; cursor: crosshair; }
+.bt-main text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bt-grid { stroke: var(--line); }
+.bt-zero { stroke: var(--muted); stroke-opacity: 0.7; }
+.bt-cross { stroke: var(--muted); }
+.bt-mark { stroke: var(--panel); stroke-width: 2; }
+.bt-band { fill: var(--c3); opacity: 0.16; }
+.bt-tip { position: absolute; top: 8px; min-width: 11rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5); font-size: 0.78rem; pointer-events: none; }
+.bt-tip[hidden] { display: none; }
+.bt-tip div { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.bt-tip i { width: 8px; height: 8px; border-radius: 50%; }
+.bt-tip b { margin-left: auto; padding-left: 0.8rem; font-variant-numeric: tabular-nums; }
+.bt-tip .bt-extra { margin-top: 0.2rem; color: var(--muted); }
+.bt-brush { margin-top: 0.4rem; touch-action: none; }
+.bt-track { fill: var(--tint); }
+.bt-window { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); stroke-opacity: 0.5; cursor: grab; }
+.bt-handle { cursor: ew-resize; }
+.bt-grip { fill: var(--accent); }
+.bt-handle:focus-visible { outline: none; }
+.bt-handle:focus-visible .bt-grip { stroke: var(--text); stroke-width: 2; }
+.bt-period { margin: 0.5rem 0 0.2rem; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bt table { width: 100%; border-collapse: collapse; }
+.bt th, .bt td { padding: 0.35rem 0.3rem; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.bt th { color: var(--muted); }
+.bt th:first-child, .bt td:first-child { text-align: left; }
+
 /* 首页：第一屏是雪花，文字在下面 */
-body.home { max-width: none; padding: 0; background: #07060c; }
+body.home { max-width: none; padding: 0; background: var(--home-bg); }
 body.home header { position: absolute; top: 0; left: 0; right: 0; z-index: 2; align-items: center; padding: 1.6rem clamp(1.5rem, 3.5vw, 3.5rem); margin: 0; font-family: 'Raleway Variable', system-ui, sans-serif; }
-body.home header .name { font-weight: 400; font-size: 1.15rem; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 0.8rem; }
+body.home header .name { color: #e9e6f2; font-weight: 400; font-size: 1.15rem; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 0.8rem; }
 body.home header nav { gap: clamp(1.2rem, 3vw, 3rem); }
 body.home header nav a { color: #cfc8db; font-weight: 300; letter-spacing: 0.06em; }
 body.home header nav a.lang-switch { color: #ece6f3; border-color: rgba(220, 205, 255, 0.3); background: rgba(14, 11, 22, 0.25); font-weight: 400; }
@@ -71,4 +157,11 @@ body.home footer { padding-bottom: 3rem; }
 	body.home header nav { gap: 0.95rem; font-size: 0.92rem; }
 	body.home header nav a { letter-spacing: 0.02em; }
 	header nav a.nav-home { display: none; }
+	/* 搜索和深浅色按钮放到名字那一行的右侧，导航独占第二行 */
+	header { position: relative; }
+	header nav { flex-basis: 100%; }
+	header nav button.icon { position: absolute; top: 0; right: 0; padding: 0.4rem; }
+	header nav #search-open { right: 2.2rem; margin: 0; }
+	body.home header nav button.icon { top: 1.5rem; right: 1.2rem; }
+	body.home header nav #search-open { right: 3.4rem; }
 }

@@ -78,6 +78,19 @@ draft: true   # 草稿只在本地 dev 时显示；要发布就删掉这行
 
 两种语言的页面共用 `src/views/` 里的模板，`src/pages/` 里的文件只负责指定语言。
 
+## 交互功能
+
+- **搜索**：⌘K / Ctrl+K 或右上角放大镜。索引由 `src/pages/search.json.ts` 在构建时生成，新文章和项目会自动进去。
+- **深浅色**：默认深色，右上角切换，选择会记住。两套颜色都在 `src/styles/global.css` 开头。
+- **阅读进度条**：文章页自带，在 `src/pages/blog/[...slug].astro`。
+- **回测图**：文章里写 `<div class="bt" data-chart="surfer"></div>` 或 `data-chart="hi5"`，由 `src/scripts/backtest-chart.ts` 画。
+
+回测数据在 `public/data/`，要更新到最新就运行（只需要 Python 3.11 或更新，不用装别的）：
+
+```bash
+python3 scripts/backtest.py
+```
+
 ## 发布
 
 推送到 GitHub 的 main 分支后，GitHub Actions 会自动构建并发布到 GitHub Pages（`.github/workflows/deploy.yml`），
